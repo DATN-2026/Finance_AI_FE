@@ -1,0 +1,399 @@
+/* File: src/index.css */
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap");
+@import url("https://fonts.googleapis.com/icon?family=Material+Icons");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply box-border;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-surface font-body text-on-surface antialiased;
+    --chart-grid: #e5e7eb;
+    --chart-text: #6b7280;
+    --tooltip-bg: #ffffff;
+    --tooltip-border: #e2e8f0;
+    --tooltip-text: #111827;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-headline;
+  }
+}
+
+@layer components {
+  @keyframes route-soft-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.995);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .route-soft-enter {
+    animation: route-soft-enter 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .route-soft-enter-slow {
+    animation-duration: 560ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .route-soft-enter {
+      animation: none;
+    }
+
+    .route-soft-enter-slow {
+      animation: none;
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════
+     GLOBAL DARK MODE
+     Activated by .dark on <html> — affects entire application
+     ══════════════════════════════════════════════════════════ */
+
+  /* ── Body ── */
+  .dark body {
+    background: #09090b;
+    color: #f5f7fa;
+    --chart-grid: #1f222a;
+    --chart-text: #9ca3af;
+    --tooltip-bg: #1a1b1f;
+    --tooltip-border: #30333a;
+    --tooltip-text: #f5f7fa;
+  }
+
+  /* ── Main layout shell ── */
+  .dark .min-h-screen.bg-surface {
+    background: #09090b;
+  }
+
+  /* ── Sidebar ── */
+  .dark aside {
+    background: #121214 !important;
+    border-color: #25272b !important;
+  }
+
+  .dark aside span.text-xl.font-bold {
+    color: #adc6ff;
+  }
+
+  .dark aside .text-slate-400,
+  .dark aside .text-slate-500 {
+    color: #9ca3af;
+  }
+
+  .dark aside a.text-slate-500 {
+    color: #b4bac4;
+  }
+
+  .dark aside a.text-slate-500:hover {
+    color: #adc6ff;
+  }
+
+  .dark aside a.text-blue-700 {
+    color: #adc6ff;
+  }
+
+  .dark aside .bg-blue-50 {
+    background: rgba(173, 198, 255, 0.18);
+  }
+
+  .dark aside .text-blue-700 {
+    color: #adc6ff;
+  }
+
+  .dark aside .border-slate-200\/60 {
+    border-color: #25272b;
+  }
+
+  .dark aside .bg-blue-100 {
+    background: rgba(173, 198, 255, 0.22);
+  }
+
+  .dark aside .text-slate-900 {
+    color: #f5f7fa;
+  }
+
+  /* ── Navbar ── */
+  .dark header {
+    background: rgba(9, 9, 11, 0.92) !important;
+    border-color: #25272b !important;
+    backdrop-filter: blur(20px);
+  }
+
+  .dark header .text-slate-500 {
+    color: #b4bac4;
+  }
+
+  .dark header .text-slate-500:hover {
+    color: #adc6ff;
+  }
+
+  .dark header input {
+    background: #1a1b1f !important;
+    color: #f5f7fa !important;
+    border-color: #30333a !important;
+  }
+
+  /* ── Cards (global — all Card components) ── */
+  .dark .rounded-\[1\.5rem\] {
+    background: #121214 !important;
+    border-color: #25272b !important;
+  }
+
+  /* ── General text overrides ── */
+  .dark .text-gray-900 {
+    color: #f5f7fa;
+  }
+
+  .dark .text-gray-700 {
+    color: #d1d5db;
+  }
+
+  .dark .text-gray-500 {
+    color: #9ca3af;
+  }
+
+  .dark .text-gray-400 {
+    color: #7b8190;
+  }
+
+  .dark .text-slate-900 {
+    color: #f5f7fa;
+  }
+
+  .dark .text-slate-700 {
+    color: #d1d5db;
+  }
+
+  .dark .text-slate-600,
+  .dark .text-slate-500 {
+    color: #b4bac4;
+  }
+
+  .dark .text-slate-400 {
+    color: #8d94a3;
+  }
+
+  .dark .text-slate-300 {
+    color: #c8ced9;
+  }
+
+  .dark .text-on-background,
+  .dark .text-on-surface {
+    color: #f5f7fa;
+  }
+
+  .dark .text-on-surface-variant,
+  .dark .text-on-secondary-container,
+  .dark .text-outline,
+  .dark .text-outline-variant {
+    color: #b6bdc8;
+  }
+
+  /* ── Background overrides ── */
+  .dark .bg-white {
+    background: #121214 !important;
+  }
+
+  .dark .bg-surface {
+    background: #09090b;
+  }
+
+  .dark .bg-surface-container-lowest {
+    background: #121214;
+  }
+
+  .dark .bg-surface-container-low {
+    background: #17181c;
+  }
+
+  .dark .bg-surface-container {
+    background: #1d1f24;
+  }
+
+  .dark .bg-surface-container-high {
+    background: #252830;
+  }
+
+  .dark .bg-surface-container-highest {
+    background: #2f3440;
+  }
+
+  .dark .bg-slate-50 {
+    background: #121214 !important;
+  }
+
+  .dark .bg-gray-100 {
+    background: #20232a;
+  }
+
+  .dark .bg-gray-200 {
+    background: #2a2e37;
+  }
+
+  /* ── Border overrides ── */
+  .dark .border-gray-100 {
+    border-color: #25272b;
+  }
+
+  .dark .border-surface-container-high {
+    border-color: #2f3440;
+  }
+
+  .dark .border-white\/40 {
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .dark .border-outline-variant,
+  .dark .border-outline-variant\/10,
+  .dark .border-outline-variant\/15,
+  .dark .border-outline-variant\/20,
+  .dark .border-outline-variant\/30,
+  .dark .border-outline-variant\/40,
+  .dark .border-slate-200 {
+    border-color: #30333a;
+  }
+
+  .dark .ring-outline-variant\/20 {
+    --tw-ring-color: rgba(148, 163, 184, 0.45);
+  }
+
+  .dark .placeholder\:text-outline-variant::placeholder,
+  .dark .placeholder\:text-outline\/50::placeholder,
+  .dark .placeholder\:text-slate-400::placeholder {
+    color: #8d94a3;
+  }
+
+  .dark .focus\:bg-white:focus {
+    background: #1f2229;
+  }
+
+  /* ── Metric card icon backgrounds for dark mode ── */
+  .dark .bg-green-50 {
+    background: rgba(34, 197, 94, 0.1);
+  }
+
+  .dark .bg-red-50 {
+    background: rgba(239, 68, 68, 0.1);
+  }
+
+  .dark .bg-blue-50 {
+    background: rgba(59, 130, 246, 0.1);
+  }
+
+  .dark .bg-indigo-50 {
+    background: rgba(99, 102, 241, 0.1);
+  }
+
+  .dark .bg-orange-50 {
+    background: rgba(249, 115, 22, 0.1);
+  }
+
+  .dark .bg-green-100 {
+    background: rgba(34, 197, 94, 0.15);
+  }
+
+  /* ── Donut chart center in dark mode ── */
+  .dark .bg-white.absolute.inset-6 {
+    background: #121214 !important;
+  }
+
+  /* ── Scrollbar in dark mode ── */
+  .dark .app-scrollbar::-webkit-scrollbar-thumb {
+    background: #3a3f4a;
+  }
+
+  .dark .app-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #505868;
+  }
+
+  html:not(.dark) .text-gray-400,
+  html:not(.dark) .text-slate-400 {
+    color: #6b7280;
+  }
+
+  html:not(.dark) .text-gray-500,
+  html:not(.dark) .text-slate-500 {
+    color: #4b5563;
+  }
+
+  /* ══════════════════════════════════════════════════════════
+     UTILITIES
+     ══════════════════════════════════════════════════════════ */
+
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+
+  .dark .glass-panel {
+    background: rgba(18, 20, 24, 0.74);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .signature-gradient {
+    @apply bg-gradient-to-br from-primary to-primary-container;
+  }
+
+  .ambient-shadow {
+    box-shadow: 0 20px 40px rgba(25, 27, 35, 0.06);
+  }
+
+  .material-symbols-outlined {
+    font-variation-settings:
+      "FILL" 0,
+      "wght" 400,
+      "GRAD" 0,
+      "opsz" 24;
+    vertical-align: middle;
+  }
+
+  .material-symbols-filled {
+    font-variation-settings:
+      "FILL" 1,
+      "wght" 400,
+      "GRAD" 0,
+      "opsz" 24;
+  }
+
+  .app-scrollbar::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  .app-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .app-scrollbar::-webkit-scrollbar-thumb {
+    background: #e1e2ec;
+    border-radius: 9999px;
+  }
+
+  .app-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #c2c6d6;
+  }
+}
