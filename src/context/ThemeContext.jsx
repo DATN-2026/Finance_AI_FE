@@ -10,9 +10,7 @@ const getEffectiveDark = (theme) => {
 };
 
 export const ThemeProvider = ({ children }) => {
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("app-theme") || "system",
-  );
+  const [theme, setTheme] = useState(() => localStorage.getItem("app-theme") || "system");
 
   useEffect(() => {
     const root = document.documentElement;
@@ -31,13 +29,10 @@ export const ThemeProvider = ({ children }) => {
     }
   }, [theme]);
 
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useTheme = () => {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error("useTheme must be used within ThemeProvider");

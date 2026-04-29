@@ -1,6 +1,8 @@
 // File: src/pages/user/Settings.jsx
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
+import authService from "../../services/authService";
+import { showConfirm } from "../../utils/confirm";
 
 /* ── Inline SVG icons ────────────────────────────────────────────────── */
 const IcoSun = () => (
@@ -91,6 +93,20 @@ const IcoCheck = () => (
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
+const IcoLogout = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+  </svg>
+);
 
 /* ── Section header ──────────────────────────────────────────────────── */
 const SectionHeader = ({ title, subtitle }) => (
@@ -132,15 +148,48 @@ const THEMES = [
 const Settings = () => {
   const { theme, setTheme } = useTheme();
   const [saved, setSaved] = useState(false);
+  const [user, setUser] = useState(null);
+  const [formData, setFormData] = useState({ name: "", email: "" });
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchUser = async () => {
+      try {
+        const userData = await authService.getCurrentUser();
+        if (isMounted) {
+          setUser(userData);
+          setFormData({ name: userData.name, email: userData.email });
+        }
+      } catch (error) {
+        console.error("Settings user fetch error:", error);
+      }
+    };
+    fetchUser();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleSave = () => {
     setSaved(true);
     setTimeout(() => setSaved(false), 2200);
   };
 
+  const handleLogout = () => {
+    showConfirm({
+      title: "Logout Confirmation",
+      message: "Are you sure you want to sign out of your account?\nYour session will be ended securely.",
+      confirmText: "Logout",
+      confirmButtonColor: "#dc2626",
+      onConfirm: async () => {
+        await authService.logout();
+      },
+    });
+  };
+
   return (
     <div className="space-y-6 pb-24">
-      {/* ── Page header (matches Dashboard pattern) ── */}
+      {/* ── Page header ── */}
       <section className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
         <div>
           <h1 className="text-[clamp(1.8rem,2.8vw,2.35rem)] font-bold text-on-surface">Settings</h1>
@@ -154,14 +203,13 @@ const Settings = () => {
       <section className="rounded-[1.5rem] border border-outline-variant/10 bg-surface-container-lowest p-6 shadow-ambient sm:p-8">
         <SectionHeader title="Account" subtitle="Your personal information" />
 
-        {/* Avatar row */}
         <div className="mb-6 flex items-center gap-4">
           <div className="relative shrink-0">
             <div
               className="flex h-16 w-16 select-none items-center justify-center rounded-full text-2xl font-bold text-white"
               style={{ background: "linear-gradient(135deg,#0058be,#4080f0)" }}
             >
-              A
+              {user?.name?.charAt(0) || "U"}
             </div>
             <button
               title="Change photo"
@@ -171,14 +219,13 @@ const Settings = () => {
             </button>
           </div>
           <div>
-            <p className="font-semibold text-on-surface">Alex Sterling</p>
-            <p className="text-sm text-on-surface-variant">alex.sterling@vault.ai</p>
+            <p className="font-semibold text-on-surface">{user?.name || "User"}</p>
+            <p className="text-sm text-on-surface-variant">{user?.email || "No email"}</p>
           </div>
         </div>
 
         <div className="mb-6 h-px bg-outline-variant/10" />
 
-        {/* Profile fields */}
         <div className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
@@ -186,7 +233,8 @@ const Settings = () => {
             </label>
             <input
               type="text"
-              defaultValue="Alex Sterling"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               className="w-full rounded-xl border-2 border-transparent bg-surface-container-low px-4 py-3 text-sm text-on-surface outline-none transition-all duration-150 focus:border-primary/40"
             />
           </div>
@@ -197,7 +245,8 @@ const Settings = () => {
             </label>
             <input
               type="email"
-              defaultValue="alex.sterling@vault.ai"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               className="w-full rounded-xl border-2 border-transparent bg-surface-container-low px-4 py-3 text-sm text-on-surface outline-none transition-all duration-150 focus:border-primary/40"
             />
           </div>
@@ -222,7 +271,6 @@ const Settings = () => {
                     : "border-transparent bg-surface-container-low hover:bg-surface-container-high",
                 ].join(" ")}
               >
-                {/* Mini preview */}
                 <div
                   className="h-12 w-full rounded-lg border border-black/5 dark:border-white/5"
                   style={{ background: preview.bg }}
@@ -244,12 +292,9 @@ const Settings = () => {
                   >
                     {label}
                   </p>
-                  <p className="mt-0.5 text-xs leading-tight text-on-surface-variant">
-                    {desc}
-                  </p>
+                  <p className="mt-0.5 text-xs leading-tight text-on-surface-variant">{desc}</p>
                 </div>
 
-                {/* Checkmark badge */}
                 {active && (
                   <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-white">
                     <IcoCheck />
@@ -261,53 +306,42 @@ const Settings = () => {
         </div>
       </section>
 
-      {/* ════════════ SECTION: Security ════════════ */}
+      {/* ════════════ SECTION: Security & Danger ════════════ */}
       <section className="rounded-[1.5rem] border border-outline-variant/10 bg-surface-container-lowest p-6 shadow-ambient sm:p-8">
-        <SectionHeader title="Security" subtitle="Manage your password and active sessions" />
+        <SectionHeader title="Security & Account" subtitle="Manage your access and session" />
 
-        {/* Change password row */}
-        <div className="mb-4 flex items-center justify-between rounded-xl border border-outline-variant/10 bg-surface-container-low p-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <IcoKey />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-on-surface">Change Password</p>
-              <p className="text-xs text-on-surface-variant">Last updated 30 days ago</p>
-            </div>
-          </div>
-          <button className="rounded-lg bg-surface-container-high px-4 py-2 text-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-highest">
-            Update
-          </button>
-        </div>
-
-        {/* Active sessions */}
-        <div className="rounded-xl border border-outline-variant/10 bg-surface-container-low p-4">
-          <p className="mb-3 text-sm font-semibold text-on-surface">Active Sessions</p>
-          <div className="space-y-3">
-            {[
-              { device: "Chrome · Windows 11", location: "Hanoi, VN", current: true },
-              { device: "Safari · iPhone 15", location: "HCMC, VN", current: false },
-            ].map((s, i) => (
-              <div key={i} className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-on-surface">{s.device}</p>
-                    {s.current && (
-                      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
-                        Current
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-on-surface-variant">{s.location}</p>
-                </div>
-                {!s.current && (
-                  <button className="text-xs font-medium text-error transition-opacity hover:opacity-70">
-                    Sign Out
-                  </button>
-                )}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between rounded-xl border border-outline-variant/10 bg-surface-container-low p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <IcoKey />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-on-surface">Change Password</p>
+                <p className="text-xs text-on-surface-variant">Secure your account</p>
               </div>
-            ))}
+            </div>
+            <button className="rounded-lg bg-surface-container-high px-4 py-2 text-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-highest">
+              Update
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-red-500/10 bg-red-500/5 p-4 transition-colors hover:bg-red-500/10">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-500/10 text-red-500">
+                <IcoLogout />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-red-600">Session Logout</p>
+                <p className="text-xs text-red-500/70">Securely sign out of your account</p>
+              </div>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="rounded-lg bg-red-500 px-4 py-2 text-sm font-bold text-white shadow-sm transition-all hover:bg-red-600 active:scale-95"
+            >
+              Logout
+            </button>
           </div>
         </div>
       </section>
