@@ -2,6 +2,8 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
 import AppRoutes from "./routes/AppRoutes";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const AUTH_PATHS = ["/login", "/register", "/forgot-password"];
 
@@ -13,6 +15,7 @@ const App = () => {
 
   return (
     <ThemeProvider>
+      <ToastContainer />
       <AppRoutes />
 
       {!isAuthRoute && (

@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import MainLayout from "../components/layout/MainLayout";
+import ProtectedRoute from "../components/auth/ProtectedRoute";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
@@ -58,19 +59,21 @@ const AppRoutes = () => {
       <Route element={<Register />} path="/register" />
       <Route element={<ForgotPassword />} path="/forgot-password" />
 
-      <Route element={<MainLayout />} path="/">
-        <Route element={<Navigate replace to="/login" />} index />
-        <Route element={<Dashboard />} path="dashboard" />
-        <Route element={<Transactions />} path="transactions" />
-        <Route element={<CreateTransaction />} path="transactions/create" />
-        <Route element={<Budget />} path="budget" />
-        <Route element={<CreateBudget />} path="budget/create" />
-        <Route element={<Categories />} path="categories" />
-        <Route element={<CreateCategory />} path="categories/create" />
-        <Route element={<Reports />} path="reports" />
-        <Route element={<Goals />} path="goals" />
-        <Route element={<AIAssistant />} path="ai-assistant" />
-        <Route element={<Settings />} path="settings" />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<MainLayout />} path="/">
+          <Route element={<Navigate replace to="/dashboard" />} index />
+          <Route element={<Dashboard />} path="dashboard" />
+          <Route element={<Transactions />} path="transactions" />
+          <Route element={<CreateTransaction />} path="transactions/create" />
+          <Route element={<Budget />} path="budget" />
+          <Route element={<CreateBudget />} path="budget/create" />
+          <Route element={<Categories />} path="categories" />
+          <Route element={<CreateCategory />} path="categories/create" />
+          <Route element={<Reports />} path="reports" />
+          <Route element={<Goals />} path="goals" />
+          <Route element={<AIAssistant />} path="ai-assistant" />
+          <Route element={<Settings />} path="settings" />
+        </Route>
       </Route>
     </Routes>
   );
