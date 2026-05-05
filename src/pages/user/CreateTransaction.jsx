@@ -1,17 +1,11 @@
-import { useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
-
-const categoryOptions = [
-  "Technology",
-  "Income",
-  "Lifestyle",
-  "Travel",
-  "Fixed Costs",
-  "Food & Dining",
-  "Utilities",
-];
+import transactionService from "../../services/transactionService";
+import categoryService from "../../services/categoryService";
+import { showToast } from "../../utils/toast";
+import { formatVND } from "../../utils/format";
 
 
 
@@ -32,50 +26,129 @@ const normalizeDateInput = (rawDate) => {
 const CreateTransaction = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { id } = useParams();
 
   const incomingTransaction = location.state?.transaction;
-  const isUpdateMode = location.state?.mode === "update" && Boolean(incomingTransaction);
+  const isUpdateMode = (location.state?.mode === "update" || !!id) && (id !== "create");
 
-  const [form, setForm] = useState(() => {
-    if (!incomingTransaction) {
-      return {
-        amount: "",
-        category: "Technology",
-        date: new Date().toISOString().slice(0, 10),
-        description: "",
-        title: "",
-        type: "expense",
-      };
-    }
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(false);
 
-    const amount = normalizeAmountInput(incomingTransaction.amount);
-    return {
-      amount,
-      category: incomingTransaction.category || "Technology",
-      date: normalizeDateInput(incomingTransaction.date),
-      description: incomingTransaction.description || "",
-      title: incomingTransaction.title || "",
-      type: incomingTransaction.amount?.startsWith("+") ? "income" : "expense",
-    };
+  const [form, setForm] = useState({
+    amount: "",
+    category: "",
+    date: new Date().toISOString().slice(0, 10),
+    description: "",
+    type: "expense",
   });
 
+  // Initialize form if incomingTransaction exists
+  useEffect(() => {
+    if (incomingTransaction) {
+      const amount = Math.abs(parseFloat(normalizeAmountInput(incomingTransaction.amount)) || 0).toString();
+      setForm({
+        amount,
+        category: incomingTransaction.category?.id || "",
+        date: normalizeDateInput(incomingTransaction.rawDate || incomingTransaction.date),
+        description: incomingTransaction.description || "",
+        type: incomingTransaction.type || "expense",
+      });
+    }
+  }, [incomingTransaction]);
+
+  // Fetch transaction by ID if not provided by state
+  useEffect(() => {
+    const fetchTransaction = async () => {
+      if (id && !incomingTransaction) {
+        setIsFetching(true);
+        try {
+          const data = await transactionService.getTransactionById(id);
+          const amount = Math.abs(parseFloat(data.amount) || 0).toString();
+          setForm({
+            amount,
+            category: data.category_id || data.category?.id || "",
+            date: normalizeDateInput(data.transaction_date),
+            description: data.description || "",
+            type: data.type || "expense",
+          });
+        } catch (error) {
+          console.error("fetchTransaction error:", error);
+          showToast.error("Failed to load transaction details");
+          navigate("/transactions");
+        } finally {
+          setIsFetching(false);
+        }
+      }
+    };
+    fetchTransaction();
+  }, [id, incomingTransaction, navigate]);
+
+  // Fetch categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const data = await categoryService.getAllCategories();
+        setCategories(data.items);
+        
+        // Set default category if creating new and categories exist
+        if (!isUpdateMode && data.items.length > 0) {
+          setForm((prev) => {
+            if (!prev.category) return { ...prev, category: data.items[0].id };
+            return prev;
+          });
+        }
+      } catch (error) {
+        console.error("fetchCategories error:", error);
+        showToast.error("Failed to load categories");
+      }
+    };
+    fetchCategories();
+  }, [isUpdateMode]);
+
+  const selectedCategory = useMemo(() => {
+    return categories.find(cat => cat.id === form.category) || categories[0];
+  }, [categories, form.category]);
+
   const amountPreview = useMemo(() => {
-    const parsed = Number(form.amount || 0);
-    if (Number.isNaN(parsed)) return "$0.00";
-    const signed = form.type === "income" ? parsed : -Math.abs(parsed);
-    return `${signed >= 0 ? "+" : "-"}$${Math.abs(signed).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+    return formatVND(form.amount || 0, form.type);
   }, [form.amount, form.type]);
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    navigate("/transactions");
+    
+    if (!form.amount || !form.category || !form.date) {
+      showToast.error("Please fill in all required fields");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const payload = {
+        amount: parseFloat(form.amount),
+        category_id: form.category,
+        description: form.description,
+        transaction_date: form.date,
+        type: form.type,
+      };
+
+      if (isUpdateMode) {
+        await transactionService.updateTransaction(id || incomingTransaction.id, payload);
+        showToast.success("Transaction updated successfully");
+      } else {
+        await transactionService.createTransaction(payload);
+        showToast.success("Transaction created successfully");
+      }
+      navigate("/transactions");
+    } catch (error) {
+      showToast.error(error.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -89,28 +162,22 @@ const CreateTransaction = () => {
             {isUpdateMode ? "Update Transaction" : "Create Transaction"}
           </h1>
           <p className="mt-2 max-w-2xl text-on-surface-variant">
-            {isUpdateMode
+            {isFetching ? "Loading transaction details..." : (isUpdateMode
               ? "Refine this transaction to keep your ledger consistent and accurate."
-              : "Record a new transaction to keep your financial timeline complete."}
+              : "Record a new transaction to keep your financial timeline complete.")}
           </p>
         </div>
       </section>
 
-      <div className="grid grid-cols-1 items-start gap-8 2xl:grid-cols-12">
+      {isFetching ? (
+        <div className="flex flex-col items-center justify-center py-20 bg-surface-container-low rounded-3xl border border-outline-variant/20">
+            <span className="material-symbols-outlined text-5xl text-primary animate-spin mb-4">sync</span>
+            <p className="text-on-surface-variant font-medium">Fetching secure transaction data...</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-8 2xl:grid-cols-12">
         <Card className="w-full min-w-0 rounded-xl border border-surface-container-high/50 bg-surface-container-lowest p-8 2xl:col-span-8">
           <form className="space-y-6" onSubmit={handleSubmit}>
-            <div>
-                <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-                  Transaction Title
-                </label>
-                <input
-                  className="w-full rounded-xl border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-on-surface outline-none transition-colors focus:border-primary"
-                  onChange={(event) => handleChange("title", event.target.value)}
-                  placeholder="Apple Store Soho"
-                  type="text"
-                  value={form.title}
-                />
-              </div>
 
             <div>
               <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-on-surface-variant">
@@ -146,11 +213,13 @@ const CreateTransaction = () => {
                 <select
                   className="w-full rounded-xl border border-outline-variant/30 bg-surface-container-low px-4 py-3 text-on-surface outline-none transition-colors focus:border-primary"
                   onChange={(event) => handleChange("category", event.target.value)}
+                  required
                   value={form.category}
                 >
-                  {categoryOptions.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
+                  <option value="" disabled>Select Category</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
                     </option>
                   ))}
                 </select>
@@ -185,9 +254,13 @@ const CreateTransaction = () => {
             </div>
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <Button type="submit">
-                <span className="material-symbols-outlined text-sm">save</span>
-                {isUpdateMode ? "Update Transaction" : "Create Transaction"}
+              <Button disabled={loading} type="submit">
+                <span className="material-symbols-outlined text-sm">
+                  {loading ? "sync" : "save"}
+                </span>
+                {loading 
+                  ? (isUpdateMode ? "Updating..." : "Creating...") 
+                  : (isUpdateMode ? "Update Transaction" : "Create Transaction")}
               </Button>
               <Button onClick={() => navigate("/transactions")} type="button" variant="ghost">
                 Cancel
@@ -200,7 +273,7 @@ const CreateTransaction = () => {
           <h2 className="mb-5 text-lg font-bold text-on-surface">Live Preview</h2>
           <div className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-5">
             <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="font-bold text-on-surface">{form.title || "Untitled Transaction"}</p>
+              <p className="font-bold text-on-surface">{selectedCategory?.name || "New Transaction"}</p>
               <span
                 className={[
                   "rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider",
@@ -209,7 +282,7 @@ const CreateTransaction = () => {
                     : "bg-surface-container text-on-secondary-container",
                 ].join(" ")}
               >
-                {form.category}
+                {selectedCategory?.name || "Uncategorized"}
               </span>
             </div>
             <p className="mb-4 text-sm text-on-surface-variant">
@@ -236,13 +309,14 @@ const CreateTransaction = () => {
               <div>
                 <h4 className="mb-1 font-bold text-on-surface text-sm">AI Insight</h4>
                 <p className="text-xs leading-relaxed text-on-surface-variant">
-                  We use the <strong>Transaction Title</strong> and <strong>Category</strong> to accurately match recurring patterns in your ledger. Maintaining a consistent nomenclature will significantly enhance AI-driven predictions.
+                  We use your <strong>Description</strong> and <strong>Category</strong> to accurately match recurring patterns in your ledger. Providing clear descriptions will significantly enhance AI-driven predictions.
                 </p>
               </div>
             </div>
           </div>
         </Card>
-      </div>
+        </div>
+      )}
     </div>
   );
 };

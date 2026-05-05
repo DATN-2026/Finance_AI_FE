@@ -54,7 +54,7 @@
  * @property {TransactionCategory} category
  * @property {string} type
  * @property {string} amount
- * @property {string} note
+ * @property {string} description
  * @property {string} transaction_date
  * @property {string} created_at
  * @property {string} updated_at

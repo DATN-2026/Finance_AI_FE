@@ -1,144 +1,156 @@
 // File: src/pages/user/Transactions.jsx
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
-
-const rows = [
-  {
-    id: "trx-1",
-    amount: "-$1,299.00",
-    amountClass: "text-rose-600 dark:text-rose-400",
-    category: "Technology",
-    categoryClass: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300",
-    date: "Oct 24, 2023",
-    description: "Hardware Purchase - iPhone 15 Pro",
-    icon: "devices",
-    iconClass: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400",
-    title: "Apple Store Soho",
-  },
-  {
-    id: "trx-2",
-    amount: "+$8,420.50",
-    amountClass: "text-emerald-600 dark:text-emerald-400",
-    category: "Income",
-    categoryClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
-    date: "Oct 23, 2023",
-    description: "Invoiced Services - Q3 Project Beta",
-    icon: "account_balance",
-    iconClass: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
-    title: "Stripe Payout",
-  },
-  {
-    id: "trx-3",
-    amount: "-$485.20",
-    amountClass: "text-rose-600 dark:text-rose-400",
-    category: "Lifestyle",
-    categoryClass: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
-    date: "Oct 21, 2023",
-    description: "Client Dinner - Venture Partnership",
-    icon: "restaurant",
-    iconClass: "bg-orange-50 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400",
-    title: "Nobu Downtown",
-  },
-  {
-    id: "trx-4",
-    amount: "-$2,140.00",
-    amountClass: "text-rose-600 dark:text-rose-400",
-    category: "Travel",
-    categoryClass: "bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300",
-    date: "Oct 20, 2023",
-    description: "Travel - Zurich Conference",
-    icon: "flight",
-    iconClass: "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-400",
-    title: "Delta Air Lines",
-  },
-  {
-    id: "trx-5",
-    amount: "-$45.00",
-    amountClass: "text-rose-600 dark:text-rose-400",
-    category: "Fixed Costs",
-    categoryClass: "bg-slate-200 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300",
-    date: "Oct 19, 2023",
-    description: "Monthly Subscription - Infrastructure",
-    icon: "bolt",
-    iconClass: "bg-slate-100 text-slate-600 dark:bg-slate-500/20 dark:text-slate-400",
-    title: "Cloud Architecture SAAS",
-  },
-  {
-    id: "trx-6",
-    amount: "-$60.00",
-    amountClass: "text-rose-600 dark:text-rose-400",
-    category: "Lifestyle",
-    categoryClass: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
-    date: "Oct 18, 2023",
-    description: "Gym Membership",
-    icon: "fitness_center",
-    iconClass: "bg-orange-50 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400",
-    title: "Equinox",
-  },
-  {
-    id: "trx-7",
-    amount: "-$12.50",
-    amountClass: "text-rose-600 dark:text-rose-400",
-    category: "Food",
-    categoryClass: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
-    date: "Oct 18, 2023",
-    description: "Morning Coffee",
-    icon: "local_cafe",
-    iconClass: "bg-amber-50 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
-    title: "Starbucks",
-  },
-  {
-    id: "trx-8",
-    amount: "+$250.00",
-    amountClass: "text-emerald-600 dark:text-emerald-400",
-    category: "Refund",
-    categoryClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
-    date: "Oct 17, 2023",
-    description: "Product Return - Desk Chair",
-    icon: "assignment_return",
-    iconClass: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
-    title: "Amazon",
-  },
-  {
-    id: "trx-9",
-    amount: "-$125.00",
-    amountClass: "text-rose-600 dark:text-rose-400",
-    category: "Fixed Costs",
-    categoryClass: "bg-slate-200 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300",
-    date: "Oct 15, 2023",
-    description: "Internet Bill",
-    icon: "router",
-    iconClass: "bg-slate-100 text-slate-600 dark:bg-slate-500/20 dark:text-slate-400",
-    title: "Comcast",
-  },
-  {
-    id: "trx-10",
-    amount: "-$320.00",
-    amountClass: "text-rose-600 dark:text-rose-400",
-    category: "Shopping",
-    categoryClass: "bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300",
-    date: "Oct 14, 2023",
-    description: "Groceries & Supplies",
-    icon: "shopping_cart",
-    iconClass: "bg-pink-50 text-pink-600 dark:bg-pink-500/20 dark:text-pink-400",
-    title: "Whole Foods",
-  },
-];
+import transactionService from "../../services/transactionService";
+import categoryService from "../../services/categoryService";
+import { showToast } from "../../utils/toast";
+import { showDeleteConfirm } from "../../utils/confirm";
 
 const Transactions = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // State for data
+  const [transactions, setTransactions] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // State for filters - Initialize from location state if coming from Dashboard
   const [typeFilter, setTypeFilter] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [categoryIdFilter, setCategoryIdFilter] = useState("");
+  const [startDate, setStartDate] = useState(location.state?.startDate || "");
+  const [endDate, setEndDate] = useState(location.state?.endDate || "");
+
+  // State for pagination
+  const [pagination, setPagination] = useState({
+    limit: 10,
+    offset: 0,
+    total: 0,
+    totalPages: 0,
+    currentPage: 1,
+  });
+
+  /**
+   * Fetch categories for the select box
+   */
+  const fetchCategories = async () => {
+    try {
+      const data = await categoryService.getAllCategories();
+      setCategories(data.items);
+    } catch (error) {
+      console.error("fetchCategories error:", error);
+      showToast.error("Failed to load categories");
+    }
+  };
+
+  /**
+   * Fetch transactions based on filters and pagination
+   */
+  const fetchTransactions = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = {
+        type: typeFilter,
+        category_id: categoryIdFilter,
+        start_date: startDate,
+        end_date: endDate,
+        limit: pagination.limit,
+        offset: (pagination.currentPage - 1) * pagination.limit,
+      };
+
+      const data = await transactionService.getTransactions(params);
+      setTransactions(data.items);
+      setPagination((prev) => ({
+        ...prev,
+        total: data.meta.total,
+        totalPages: data.meta.total_pages,
+      }));
+    } catch (error) {
+      console.error("fetchTransactions error:", error);
+      showToast.error("Failed to load transactions");
+    } finally {
+      setLoading(false);
+    }
+  }, [typeFilter, categoryIdFilter, startDate, endDate, pagination.currentPage, pagination.limit]);
+
+  // Initial fetch
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  // Fetch transactions when filters or page changes
+  useEffect(() => {
+    fetchTransactions();
+  }, [fetchTransactions]);
 
   const handleReset = () => {
     setTypeFilter("");
-    setCategoryFilter("");
+    setCategoryIdFilter("");
     setStartDate("");
     setEndDate("");
+    setPagination((prev) => ({ ...prev, currentPage: 1 }));
+  };
+
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= pagination.totalPages) {
+      setPagination((prev) => ({ ...prev, currentPage: newPage }));
+    }
+  };
+
+  const handleDelete = (transaction) => {
+    showDeleteConfirm({
+      itemName: transaction.description,
+      onConfirm: async () => {
+        try {
+          await transactionService.deleteTransaction(transaction.id);
+          showToast.success("Transaction deleted successfully");
+          fetchTransactions(); // Refresh the list
+        } catch (error) {
+          showToast.error(error.message);
+        }
+      },
+    });
+  };
+
+  /**
+   * Logic: 1 ... (current-2) (current-1) current (current+1) (current+2) ... total
+   */
+  const generatePaginationNumbers = () => {
+    const { currentPage, totalPages } = pagination;
+    const delta = 2; // Số lượng trang hiển thị quanh trang hiện tại
+    const range = [];
+    const rangeWithDots = [];
+
+    // Luôn thêm trang đầu và trang cuối, cùng với khoảng delta quanh currentPage
+    for (
+      let i = Math.max(2, currentPage - delta);
+      i <= Math.min(totalPages - 1, currentPage + delta);
+      i++
+    ) {
+      range.push(i);
+    }
+
+    // Thêm trang 1
+    rangeWithDots.push(1);
+
+    if (currentPage - delta > 2) {
+      rangeWithDots.push("...");
+    }
+
+    rangeWithDots.push(...range);
+
+    if (currentPage + delta < totalPages - 1) {
+      rangeWithDots.push("...");
+    }
+
+    // Thêm trang cuối (nếu có nhiều hơn 1 trang)
+    if (totalPages > 1) {
+      rangeWithDots.push(totalPages);
+    }
+
+    return rangeWithDots;
   };
 
   return (
@@ -161,6 +173,7 @@ const Transactions = () => {
         </Button>
       </section>
 
+      {/* Filter Section */}
       <section className="grid grid-cols-1 gap-4 rounded-lg bg-surface-container-low p-4 md:grid-cols-12">
         <div className="md:col-span-2">
           <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-on-surface-variant">
@@ -169,10 +182,13 @@ const Transactions = () => {
           <div className="relative">
             <select
               className="w-full appearance-none rounded-lg border border-outline-variant/60 bg-surface-container-lowest px-4 py-2.5 pr-10 text-sm text-on-surface focus:border-primary focus:outline-none"
-              onChange={(event) => setTypeFilter(event.target.value)}
+              onChange={(event) => {
+                setTypeFilter(event.target.value);
+                setPagination((prev) => ({ ...prev, currentPage: 1 }));
+              }}
               value={typeFilter}
             >
-              <option value="">All</option>
+              <option value="">All Types</option>
               <option value="income">Income</option>
               <option value="expense">Expense</option>
             </select>
@@ -181,18 +197,33 @@ const Transactions = () => {
             </span>
           </div>
         </div>
+
         <div className="md:col-span-2">
           <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-on-surface-variant">
             Category
           </label>
-          <input
-            className="w-full rounded-lg border border-outline-variant/60 bg-surface-container-lowest px-4 py-2.5 text-sm text-on-surface placeholder:text-slate-500 focus:border-primary focus:outline-none"
-            onChange={(event) => setCategoryFilter(event.target.value)}
-            placeholder="Search category"
-            type="text"
-            value={categoryFilter}
-          />
+          <div className="relative">
+            <select
+              className="w-full appearance-none rounded-lg border border-outline-variant/60 bg-surface-container-lowest px-4 py-2.5 pr-10 text-sm text-on-surface focus:border-primary focus:outline-none"
+              onChange={(event) => {
+                setCategoryIdFilter(event.target.value);
+                setPagination((prev) => ({ ...prev, currentPage: 1 }));
+              }}
+              value={categoryIdFilter}
+            >
+              <option value="">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+            <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+              expand_more
+            </span>
+          </div>
         </div>
+
         <div className="md:col-span-3">
           <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-on-surface-variant">
             Start date
@@ -200,12 +231,16 @@ const Transactions = () => {
           <div className="relative">
             <input
               className="w-full appearance-none rounded-lg border border-outline-variant/60 bg-surface-container-lowest px-4 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none dark:[color-scheme:dark]"
-              onChange={(event) => setStartDate(event.target.value)}
+              onChange={(event) => {
+                setStartDate(event.target.value);
+                setPagination((prev) => ({ ...prev, currentPage: 1 }));
+              }}
               type="date"
               value={startDate}
             />
           </div>
         </div>
+
         <div className="md:col-span-3">
           <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-on-surface-variant">
             End date
@@ -213,12 +248,16 @@ const Transactions = () => {
           <div className="relative">
             <input
               className="w-full appearance-none rounded-lg border border-outline-variant/60 bg-surface-container-lowest px-4 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none dark:[color-scheme:dark]"
-              onChange={(event) => setEndDate(event.target.value)}
+              onChange={(event) => {
+                setEndDate(event.target.value);
+                setPagination((prev) => ({ ...prev, currentPage: 1 }));
+              }}
               type="date"
               value={endDate}
             />
           </div>
         </div>
+
         <div className="flex items-end md:col-span-2">
           <Button className="w-full" onClick={handleReset} variant="secondary">
             <span className="material-symbols-outlined text-sm">restart_alt</span>
@@ -228,7 +267,7 @@ const Transactions = () => {
       </section>
 
       <Card className="overflow-hidden rounded-lg border-0 bg-surface-container-lowest">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto min-h-[400px]">
           <table className="w-full min-w-[900px] border-collapse text-left">
             <thead>
               <tr className="bg-surface-container-low/50 dark:bg-white/5">
@@ -236,7 +275,7 @@ const Transactions = () => {
                   Date
                 </th>
                 <th className="px-8 py-5 text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
-                  Entity &amp; Description
+                  Description
                 </th>
                 <th className="px-8 py-5 text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
                   Category
@@ -249,99 +288,120 @@ const Transactions = () => {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-surface-container-low dark:divide-white/5">
-              {rows.map((row) => (
-                <tr
-                  key={row.id}
-                  className="group transition-colors hover:bg-surface-container-low/30 dark:hover:bg-white/5"
-                >
-                  <td className="px-8 py-6">
-                    <span className="text-sm font-medium text-slate-400">{row.date}</span>
-                  </td>
-                  <td className="px-8 py-6">
-                    <div className="flex items-center gap-4">
-                      <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-full ${row.iconClass}`}
-                      >
-                        <span className="material-symbols-outlined text-xl">{row.icon}</span>
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-on-surface">{row.title}</p>
-                        <p className="text-xs text-slate-400">{row.description}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-8 py-6">
-                    <span
-                      className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${row.categoryClass}`}
+            <tbody
+              className={`divide-y divide-surface-container-low dark:divide-white/5 transition-opacity duration-200 ${loading ? "opacity-50 pointer-events-none" : "opacity-100"}`}
+            >
+              {transactions.length > 0
+                ? transactions.map((row) => (
+                    <tr
+                      key={row.id}
+                      className="group transition-colors hover:bg-surface-container-low/30 dark:hover:bg-white/5"
                     >
-                      {row.category}
-                    </span>
-                  </td>
-                  <td className="px-8 py-6 text-right">
-                    <span className={`text-sm font-bold ${row.amountClass}`}>{row.amount}</span>
-                  </td>
-                  <td className="px-8 py-6">
-                    <div className="flex items-center justify-center gap-3 opacity-0 transition-opacity group-hover:opacity-100">
-                      <button
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-                        onClick={() =>
-                          navigate("/transactions/create", {
-                            state: { mode: "update", transaction: row },
-                          })
-                        }
-                        type="button"
-                        title="Edit"
+                      <td className="px-8 py-6">
+                        <span className="text-sm font-medium text-slate-400">{row.date}</span>
+                      </td>
+                      <td className="px-8 py-6">
+                        <div className="flex items-center gap-4">
+                          <div
+                            className="flex h-10 w-10 items-center justify-center rounded-full"
+                            style={row.styles.iconContainer}
+                          >
+                            <span className="material-symbols-outlined text-xl">{row.icon}</span>
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-on-surface">{row.description}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-8 py-6">
+                        <span
+                          className="rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider"
+                          style={row.styles.categoryBadge}
+                        >
+                          {row.category?.name || "Uncategorized"}
+                        </span>
+                      </td>
+                      <td className="px-8 py-6 text-right">
+                        <span className={`text-sm font-bold ${row.amountClass}`}>
+                          {row.formattedAmount}
+                        </span>
+                      </td>
+                      <td className="px-8 py-6">
+                        <div className="flex items-center justify-center gap-3 opacity-0 transition-opacity group-hover:opacity-100">
+                          <button
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                            onClick={() =>
+                              navigate(`/transactions/update/${row.id}`, {
+                                state: { mode: "update", transaction: row },
+                              })
+                            }
+                            type="button"
+                            title="Edit"
+                          >
+                            <span className="material-symbols-outlined text-lg">edit</span>
+                          </button>
+                          <button
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                            onClick={() => handleDelete(row)}
+                            type="button"
+                            title="Delete"
+                          >
+                            <span className="material-symbols-outlined text-lg">delete</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                : !loading && (
+                    <tr>
+                      <td
+                        colSpan="5"
+                        className="px-8 py-20 text-center text-on-surface-variant italic"
                       >
-                        <span className="material-symbols-outlined text-lg">edit</span>
-                      </button>
-                      <button
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
-                        type="button"
-                        title="Delete"
-                      >
-                        <span className="material-symbols-outlined text-lg">delete</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        No transactions found for the selected filters.
+                      </td>
+                    </tr>
+                  )}
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Section */}
         <div className="flex items-center justify-between border-t border-surface-container-low dark:border-white/5 bg-surface-container-low/20 dark:bg-white/5 px-8 py-6">
           <span className="text-xs font-medium text-slate-400">
-            Showing 1-10 of 2,491 transactions
+            Showing {(pagination.currentPage - 1) * pagination.limit + 1} -{" "}
+            {Math.min(pagination.currentPage * pagination.limit, pagination.total)} of{" "}
+            {pagination.total} transactions
           </span>
           <div className="flex items-center gap-2">
             <button
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-surface-container-high text-slate-500 opacity-30"
-              disabled
+              className={`flex h-8 w-8 items-center justify-center rounded-full border border-surface-container-high text-slate-500 transition-colors hover:bg-surface-container ${pagination.currentPage === 1 ? "opacity-30 pointer-events-none" : ""}`}
+              onClick={() => handlePageChange(pagination.currentPage - 1)}
               type="button"
             >
               <span className="material-symbols-outlined text-sm">chevron_left</span>
             </button>
+
+            {generatePaginationNumbers().map((item, index) =>
+              item === "..." ? (
+                <span key={`dots-${index}`} className="mx-1 text-slate-400">
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={`page-${item}`}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-colors ${pagination.currentPage === item ? "bg-primary text-white" : "text-slate-500 hover:bg-surface-container"}`}
+                  onClick={() => handlePageChange(item)}
+                  type="button"
+                >
+                  {item}
+                </button>
+              ),
+            )}
+
             <button
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white"
-              type="button"
-            >
-              1
-            </button>
-            <button
-              className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-slate-500 transition-colors hover:bg-surface-container"
-              type="button"
-            >
-              2
-            </button>
-            <button
-              className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-slate-500 transition-colors hover:bg-surface-container"
-              type="button"
-            >
-              3
-            </button>
-            <span className="mx-1 text-slate-300">...</span>
-            <button
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-surface-container-high text-slate-500 transition-colors hover:bg-surface-container"
+              className={`flex h-8 w-8 items-center justify-center rounded-full border border-surface-container-high text-slate-500 transition-colors hover:bg-surface-container ${pagination.currentPage === pagination.totalPages ? "opacity-30 pointer-events-none" : ""}`}
+              onClick={() => handlePageChange(pagination.currentPage + 1)}
               type="button"
             >
               <span className="material-symbols-outlined text-sm">chevron_right</span>
@@ -349,7 +409,6 @@ const Transactions = () => {
           </div>
         </div>
       </Card>
-
     </div>
   );
 };
