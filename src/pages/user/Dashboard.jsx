@@ -1,5 +1,6 @@
 // File: src/pages/user/Dashboard.jsx
 import { useEffect, useState, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Area,
   AreaChart,
@@ -197,6 +198,7 @@ const BudgetVsActual = ({ data = [] }) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [chartsReady, setChartsReady] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -215,8 +217,9 @@ const Dashboard = () => {
   const [budgets, setBudgets] = useState([]);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setChartsReady(true));
-    return () => window.cancelAnimationFrame(frame);
+    // Delay chart initialization to wait for route transition animations to finish
+    const timer = setTimeout(() => setChartsReady(true), 300);
+    return () => clearTimeout(timer);
   }, []);
 
   const fetchData = useCallback(async () => {
@@ -267,6 +270,26 @@ const Dashboard = () => {
 
   const handleNextMonth = () => {
     setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1));
+  };
+
+  const handleViewAll = () => {
+    // Calculate first and last day of the currently selected month
+    const start = new Date(selectedYear, selectedMonth - 1, 1);
+    const end = new Date(selectedYear, selectedMonth, 0);
+
+    const formatDate = (date) => {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    };
+
+    navigate("/transactions", {
+      state: {
+        startDate: formatDate(start),
+        endDate: formatDate(end),
+      },
+    });
   };
 
   const summaryCards = useMemo(() => {
@@ -395,57 +418,70 @@ const Dashboard = () => {
         <Card className="min-w-0 rounded-2xl border border-surface-container-high/50 p-4 xl:col-span-8">
           <h2 className={sectionTitleClass}>Cashflow</h2>
           <div className="mt-2 h-60 rounded-xl border border-surface-container-high/50 bg-surface-container-lowest p-3">
-            {chartsReady ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={cashflowHistory}
-                  margin={{ top: 6, right: 12, left: 0, bottom: 4 }}
-                >
-                  <defs>
-                    <linearGradient id="incomeGradient" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#14b8a6" stopOpacity={0.28} />
-                      <stop offset="100%" stopColor="#14b8a6" stopOpacity={0.01} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid
-                    stroke="var(--chart-grid)"
-                    strokeDasharray="3 3"
-                    vertical={false}
-                  />
-                  <XAxis
-                    dataKey="month"
-                    tick={{ fill: "var(--chart-text)", fontSize: 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: "var(--chart-text)", fontSize: 11 }}
-                    tickFormatter={formatMoneyCompact}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip formatter={(value) => formatMoney(value)} contentStyle={tooltipStyles} />
-                  <Legend wrapperStyle={{ fontSize: 12, fontFamily: "Inter, sans-serif" }} />
-                  <Area
-                    type="monotone"
-                    dataKey="income"
-                    fill="url(#incomeGradient)"
-                    stroke="#14b8a6"
-                    strokeWidth={2.2}
-                    name="Income"
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="expenses"
-                    stroke="#ef4444"
-                    strokeWidth={2}
-                    dot={false}
-                    name="Expenses"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+            {chartsReady && !loading ? (
+              cashflowHistory.length > 0 &&
+              cashflowHistory.some((d) => d.income > 0 || d.expenses > 0) ? (
+                <ResponsiveContainer debounce={50} height="100%" minHeight={0} width="100%">
+                  <AreaChart
+                    data={cashflowHistory}
+                    margin={{ top: 6, right: 12, left: 0, bottom: 4 }}
+                  >
+                    <defs>
+                      <linearGradient id="incomeGradient" x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0%" stopColor="#14b8a6" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="#14b8a6" stopOpacity={0.01} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      stroke="var(--chart-grid)"
+                      strokeDasharray="3 3"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      tick={{ fill: "var(--chart-text)", fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      tick={{ fill: "var(--chart-text)", fontSize: 11 }}
+                      tickFormatter={formatMoneyCompact}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <Tooltip
+                      formatter={(value) => formatMoney(value)}
+                      contentStyle={tooltipStyles}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 12, fontFamily: "Inter, sans-serif" }} />
+                    <Area
+                      type="monotone"
+                      dataKey="income"
+                      fill="url(#incomeGradient)"
+                      stroke="#14b8a6"
+                      strokeWidth={2.2}
+                      name="Income"
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="expenses"
+                      stroke="#ef4444"
+                      strokeWidth={2}
+                      dot={false}
+                      name="Expenses"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center text-on-surface-variant">
+                  <span className="material-symbols-outlined text-4xl mb-2 opacity-20">
+                    analytics
+                  </span>
+                  <p className="text-xs font-medium">No cashflow data for this period</p>
+                </div>
+              )
             ) : (
-              <div className="h-full w-full" />
+              <div className="h-full w-full animate-pulse rounded-lg bg-surface-container-low/30" />
             )}
           </div>
         </Card>
@@ -474,80 +510,109 @@ const Dashboard = () => {
           </div>
 
           <div className="flex-1 flex flex-row items-center gap-8">
-            <div className="flex flex-col items-center">
-              <div className="relative flex items-center justify-center">
-                <PieChart width={145} height={145}>
-                  <Pie
-                    data={processedSpendingData}
-                    dataKey="total_expense"
-                    nameKey="category.name"
-                    innerRadius={50}
-                    outerRadius={72}
-                    paddingAngle={3}
-                    isAnimationActive
-                    animationDuration={900}
-                  >
-                    {processedSpendingData.map((entry) => (
-                      <Cell key={entry.category.id} fill={entry.category.color} stroke="none" />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        return (
-                          <div className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-3 shadow-xl backdrop-blur-md">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span
-                                className="h-2 w-2 rounded-full"
-                                style={{ backgroundColor: data.category.color }}
-                              />
-                              <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                                {data.category.name}
-                              </span>
-                            </div>
-                            <p className="text-sm font-extrabold text-on-surface">
-                              {formatMoney(data.total_expense)}
-                            </p>
-                            <p className="text-[10px] font-bold text-on-surface mt-0.5">
-                              {Math.round(data.percent)}% of total
-                            </p>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                </PieChart>
-              </div>
-              <div className="mt-2.5 text-center">
-                <p className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-on-surface">
-                  Total Spent
-                </p>
-                <p className="text-[1.2rem] font-extrabold text-on-surface tracking-tight">
-                  {formatMoney(spendingCategories.total_spending)}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex-1 min-w-0 flex flex-col gap-3.5 py-1 -mt-16">
-              {processedSpendingData.map((item) => (
-                <div key={item.category.id} className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: item.category.color }}
-                    />
-                    <span className="truncate text-[0.85rem] font-semibold text-on-surface-variant">
-                      {item.category.name}
-                    </span>
+            {!loading ? (
+              processedSpendingData.length > 0 && spendingCategories.total_spending > 0 ? (
+                <>
+                  <div className="flex flex-col items-center">
+                    <div className="relative flex items-center justify-center">
+                      <PieChart width={145} height={145}>
+                        <Pie
+                          data={processedSpendingData}
+                          dataKey="total_expense"
+                          nameKey="category.name"
+                          innerRadius={50}
+                          outerRadius={72}
+                          paddingAngle={3}
+                          isAnimationActive
+                          animationDuration={900}
+                        >
+                          {processedSpendingData.map((entry) => (
+                            <Cell
+                              key={entry.category.id}
+                              fill={entry.category.color}
+                              stroke="none"
+                            />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0].payload;
+                              return (
+                                <div className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest p-3 shadow-xl backdrop-blur-md">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <span
+                                      className="h-2 w-2 rounded-full"
+                                      style={{ backgroundColor: data.category.color }}
+                                    />
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                                      {data.category.name}
+                                    </span>
+                                  </div>
+                                  <p className="text-sm font-extrabold text-on-surface">
+                                    {formatMoney(data.total_expense)}
+                                  </p>
+                                  <p className="text-[10px] font-bold text-on-surface mt-0.5">
+                                    {Math.round(data.percent)}% of total
+                                  </p>
+                                </div>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                      </PieChart>
+                    </div>
+                    <div className="mt-2.5 text-center">
+                      <p className="text-[0.62rem] font-bold uppercase tracking-[0.12em] text-on-surface">
+                        Total Spent
+                      </p>
+                      <p className="text-[1.2rem] font-extrabold text-on-surface tracking-tight">
+                        {formatMoney(spendingCategories.total_spending)}
+                      </p>
+                    </div>
                   </div>
-                  <span className="shrink-0 text-[0.88rem] font-bold text-on-surface min-w-[32px] text-right">
-                    {Math.round(item.percent)}%
+
+                  <div className="flex-1 min-w-0 flex flex-col gap-3.5 py-1 -mt-16">
+                    {processedSpendingData.map((item) => (
+                      <div
+                        key={item.category.id}
+                        className="flex items-center justify-between gap-3"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: item.category.color }}
+                          />
+                          <span className="truncate text-[0.85rem] font-semibold text-on-surface-variant">
+                            {item.category.name}
+                          </span>
+                        </div>
+                        <span className="shrink-0 text-[0.88rem] font-bold text-on-surface min-w-[32px] text-right">
+                          {Math.round(item.percent)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center py-10 text-on-surface-variant mx-auto">
+                  <span className="material-symbols-outlined text-4xl mb-2 opacity-20">
+                    donut_large
                   </span>
+                  <p className="text-xs font-medium">No spending records</p>
                 </div>
-              ))}
-            </div>
+              )
+            ) : (
+              <div className="flex-1 flex flex-row items-center gap-8 animate-pulse">
+                <div className="h-32 w-32 rounded-full bg-surface-container-low/30" />
+                <div className="flex-1 space-y-3">
+                  <div className="h-3 w-full rounded bg-surface-container-low/30" />
+                  <div className="h-3 w-full rounded bg-surface-container-low/30" />
+                  <div className="h-3 w-2/3 rounded bg-surface-container-low/30" />
+                </div>
+              </div>
+            )}
           </div>
         </Card>
 
@@ -560,7 +625,10 @@ const Dashboard = () => {
         <Card className="min-w-0 rounded-2xl border border-surface-container-high/50 p-5 xl:col-span-8">
           <div className="mb-3 flex items-center justify-between">
             <h2 className={sectionTitleClass}>Recent Transactions</h2>
-            <button className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-on-surface-variant transition-colors hover:bg-surface-container-low">
+            <button
+              onClick={handleViewAll}
+              className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-on-surface-variant transition-colors hover:bg-surface-container-low"
+            >
               View All <span className="material-symbols-outlined text-sm">expand_more</span>
             </button>
           </div>
@@ -585,7 +653,7 @@ const Dashboard = () => {
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-on-surface">{item.category.name}</p>
                       <p className="truncate text-xs text-on-surface-variant">
-                        {item.note || "No note"} • {item.transaction_date}
+                        {item.description || "No description"} • {item.transaction_date}
                       </p>
                     </div>
                   </div>
@@ -604,38 +672,53 @@ const Dashboard = () => {
         <Card className="min-w-0 rounded-2xl border border-surface-container-high/50 p-5 xl:col-span-4">
           <h2 className={`${sectionTitleClass} mb-3`}>Balance</h2>
           <div className="h-72 rounded-xl border border-surface-container-high/50 bg-surface-container-lowest p-3">
-            {chartsReady ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={balanceHistory} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-                  <CartesianGrid
-                    stroke="var(--chart-grid)"
-                    strokeDasharray="3 3"
-                    vertical={false}
-                  />
-                  <XAxis
-                    dataKey="month"
-                    tick={{ fill: "var(--chart-text)", fontSize: 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: "var(--chart-text)", fontSize: 11 }}
-                    tickFormatter={formatMoneyCompact}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip formatter={(value) => formatMoney(value)} contentStyle={tooltipStyles} />
-                  <Line
-                    type="monotone"
-                    dataKey="value"
-                    stroke="#3b82f6"
-                    strokeWidth={2.2}
-                    dot={{ r: 2.6, strokeWidth: 1.2 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+            {chartsReady && !loading ? (
+              balanceHistory.length > 0 && balanceHistory.some((d) => d.value !== 0) ? (
+                <ResponsiveContainer debounce={50} height="100%" minHeight={0} width="100%">
+                  <LineChart
+                    data={balanceHistory}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 4 }}
+                  >
+                    <CartesianGrid
+                      stroke="var(--chart-grid)"
+                      strokeDasharray="3 3"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      tick={{ fill: "var(--chart-text)", fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      tick={{ fill: "var(--chart-text)", fontSize: 11 }}
+                      tickFormatter={formatMoneyCompact}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <Tooltip
+                      formatter={(value) => formatMoney(value)}
+                      contentStyle={tooltipStyles}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="value"
+                      stroke="#3b82f6"
+                      strokeWidth={2.2}
+                      dot={{ r: 2.6, strokeWidth: 1.2 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center text-on-surface-variant">
+                  <span className="material-symbols-outlined text-4xl mb-2 opacity-20">
+                    show_chart
+                  </span>
+                  <p className="text-xs font-medium">No balance history available</p>
+                </div>
+              )
             ) : (
-              <div className="h-full w-full" />
+              <div className="h-full w-full animate-pulse rounded-lg bg-surface-container-low/30" />
             )}
           </div>
         </Card>
