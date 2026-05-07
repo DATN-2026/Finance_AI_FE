@@ -1,260 +1,486 @@
 // File: src/pages/user/Budget.jsx
-import { Link } from "react-router-dom";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import Card from "../../components/common/Card";
+import budgetService from "../../services/budgetService";
+import { showToast } from "../../utils/toast";
+import { formatVND } from "../../utils/format";
+import { showDeleteConfirm } from "../../utils/confirm";
+import { parseError } from "../../utils/error";
 
-const budgetCards = [
-  {
-    amount: "$840",
-    budget: "$900",
-    color: "bg-error",
-    icon: "restaurant",
-    iconClass: "bg-error-container text-on-error-container",
-    label: "Food & Dining",
-    note: "Over budget risk in 2 days",
-    noteClass: "text-error",
-    progress: "w-[93%]",
-    statusIcon: "warning",
-  },
-  {
-    amount: "$1,500",
-    budget: "$1,500",
-    color: "bg-primary",
-    icon: "home",
-    iconClass: "bg-secondary-container text-on-secondary-container",
-    label: "Housing & Rent",
-    note: "Budget fully used",
-    noteClass: "text-secondary",
-    progress: "w-full",
-  },
-  {
-    amount: "$240",
-    budget: "$400",
-    color: "bg-primary",
-    icon: "directions_car",
-    iconClass: "bg-secondary-container text-on-secondary-container",
-    label: "Transportation",
-    note: "60% reached",
-    noteClass: "text-secondary",
-    progress: "w-[60%]",
-  },
-  {
-    amount: "$280",
-    budget: "$300",
-    color: "bg-tertiary",
-    icon: "movie",
-    iconClass: "bg-tertiary-fixed text-on-tertiary-fixed-variant",
-    label: "Entertainment",
-    note: "Near limit: 85% reached",
-    noteClass: "text-tertiary",
-    progress: "w-[85%]",
-    statusIcon: "error",
-  },
-  {
-    amount: "$120",
-    budget: "$500",
-    color: "bg-primary",
-    icon: "medical_services",
-    iconClass: "bg-secondary-container text-on-secondary-container",
-    label: "Healthcare",
-    note: "Good pacing this month",
-    noteClass: "text-secondary",
-    progress: "w-[24%]",
-  },
-  {
-    amount: "$210",
-    budget: "$300",
-    color: "bg-primary",
-    icon: "bolt",
-    iconClass: "bg-secondary-container text-on-secondary-container",
-    label: "Utilities",
-    note: "70% reached",
-    noteClass: "text-secondary",
-    progress: "w-[70%]",
-  },
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
-const Budget = () => (
-  <div className="space-y-12 pb-40">
-    <section className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-      <div>
-        <h1 className="text-[clamp(1.8rem,2.8vw,2.35rem)] font-extrabold tracking-tight text-on-surface">
-          Budgets
-        </h1>
-        <p className="mt-1 text-[clamp(0.8rem,1.1vw,0.92rem)] text-on-surface-variant">
-          Financial structure for the month of October.
-        </p>
-      </div>
+// Color palette synced with Dashboard
+const COLORS = {
+  SAFE: "#10b981",
+  WARNING: "#f59e0b",
+  OVER: "#ef4444",
+};
 
-      <div className="flex items-center gap-2">
-        <button className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest px-4 py-2 text-sm font-medium text-on-surface-variant shadow-sm transition-colors hover:bg-surface-container-low">
-          October 2024
-        </button>
-        <button className="flex h-9 w-9 items-center justify-center rounded-xl border border-outline-variant/20 bg-surface-container-lowest text-on-surface-variant shadow-sm transition-colors hover:bg-surface-container-low">
-          <span className="material-symbols-outlined text-base">chevron_left</span>
-        </button>
-        <button className="flex h-9 w-9 items-center justify-center rounded-xl border border-outline-variant/20 bg-surface-container-lowest text-on-surface-variant shadow-sm transition-colors hover:bg-surface-container-low">
-          <span className="material-symbols-outlined text-base">chevron_right</span>
-        </button>
-      </div>
-    </section>
+const Budget = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
 
-    <section className="grid grid-cols-1 gap-8 xl:grid-cols-12">
-      <Card className="col-span-1 flex items-center justify-between rounded-xl border-0 bg-surface-container-low p-10 xl:col-span-7">
-        <div className="space-y-6">
-          <div>
-            <p className="mb-1 text-sm font-bold uppercase tracking-widest text-secondary/70">
-              Total Monthly Budget
-            </p>
-            <p className="text-4xl font-extrabold text-on-surface">$5,400.00</p>
-          </div>
-          <div className="flex gap-12">
-            <div>
-              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-secondary">
-                Spent
-              </p>
-              <p className="text-2xl font-bold text-primary">$3,842.10</p>
-            </div>
-            <div>
-              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-secondary">
-                Remaining
-              </p>
-              <p className="text-2xl font-bold text-on-surface">$1,557.90</p>
-            </div>
-          </div>
-          <div className="pt-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-600">
-              <span className="material-symbols-outlined text-sm">warning</span>
-              3 categories require attention
-            </span>
-          </div>
+  // Initialize with date from location state if available, else current date
+  const [currentDate, setCurrentDate] = useState(() => {
+    if (location.state?.month && location.state?.year) {
+      return new Date(location.state.year, location.state.month - 1);
+    }
+    return new Date();
+  });
+  const [budgets, setBudgets] = useState([]);
+  const [overview, setOverview] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [menuOpenId, setMenuOpenId] = useState(null);
+  const menuRef = useRef(null);
+
+  // Pagination state
+  const [pagination, setPagination] = useState({
+    limit: 6,
+    total: 0,
+    totalPages: 0,
+    currentPage: 1,
+  });
+
+  const selectedMonth = currentDate.getMonth() + 1;
+  const selectedYear = currentDate.getFullYear();
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const offset = (pagination.currentPage - 1) * pagination.limit;
+      const [budgetsData, overviewData] = await Promise.all([
+        budgetService.getBudgets(selectedMonth, selectedYear, pagination.limit, offset),
+        budgetService.getOverview(selectedMonth, selectedYear),
+      ]);
+
+      setBudgets(budgetsData.items);
+      setOverview(overviewData);
+      setPagination((prev) => ({
+        ...prev,
+        total: budgetsData.meta.total,
+        totalPages: budgetsData.meta.total_pages,
+      }));
+    } catch (error) {
+      console.error("fetchData error:", error);
+      showToast.error("Failed to load budget data");
+    } finally {
+      setLoading(false);
+      setIsInitialLoad(false);
+    }
+  }, [selectedMonth, selectedYear, pagination.currentPage, pagination.limit]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Click outside menu listener
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpenId(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handlePrevMonth = () => {
+    setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1));
+    setPagination((prev) => ({ ...prev, currentPage: 1 }));
+  };
+
+  const handleNextMonth = () => {
+    setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1));
+    setPagination((prev) => ({ ...prev, currentPage: 1 }));
+  };
+
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= pagination.totalPages) {
+      setPagination((prev) => ({ ...prev, currentPage: newPage }));
+    }
+  };
+
+  const handleDelete = (budget) => {
+    setMenuOpenId(null);
+    showDeleteConfirm({
+      itemName: `Budget for ${budget.category?.name}`,
+      onConfirm: async () => {
+        try {
+          await budgetService.deleteBudget(budget.id);
+          showToast.success("Budget deleted successfully");
+          fetchData(); // Refresh both list and overview
+        } catch (error) {
+          showToast.error(parseError(error, "Failed to delete budget"));
+        }
+      },
+    });
+  };
+
+  const handleUpdate = (budget) => {
+    setMenuOpenId(null);
+    navigate(`/budget/update/${budget.id}`, { state: { budget } });
+  };
+
+  // Progress Ring Calculation
+  const radius = 88;
+  const circumference = 2 * Math.PI * radius;
+  const usagePercent = overview?.usage_percent || 0;
+  const dashOffset = circumference - (Math.min(usagePercent, 100) / 100) * circumference;
+
+  const ringColor = usagePercent >= 100 ? COLORS.OVER : usagePercent >= 80 ? COLORS.WARNING : COLORS.SAFE;
+
+  return (
+    <div className="space-y-12 pb-40">
+      {/* Header & Date Picker */}
+      <section className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-[clamp(1.8rem,2.8vw,2.35rem)] font-extrabold tracking-tight text-on-surface">
+            Budgets
+          </h1>
+          <p className="mt-1 text-[clamp(0.8rem,1.1vw,0.92rem)] text-on-surface-variant">
+            Financial structure for the month of {MONTHS[selectedMonth - 1]} {selectedYear}.
+          </p>
         </div>
 
-        <div className="relative hidden h-48 w-48 lg:block">
-          <svg className="h-full w-full -rotate-90" viewBox="0 0 192 192">
-            <circle cx="96" cy="96" fill="transparent" r="88" stroke="#e1e2ec" strokeWidth="12" />
-            <circle
-              cx="96"
-              cy="96"
-              fill="transparent"
-              r="88"
-              stroke="#0058be"
-              strokeDasharray="552.9"
-              strokeDashoffset="160"
-              strokeLinecap="round"
-              strokeWidth="12"
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-3xl font-extrabold text-on-surface">71%</span>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-secondary">
-              Utilized
-            </span>
-          </div>
-        </div>
-      </Card>
-
-      <Link
-        className="col-span-1 flex min-h-[20rem] w-full flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed border-outline-variant/30 bg-surface-container-low p-8 transition-all duration-300 hover:border-primary/30 hover:bg-white xl:col-span-5"
-        to="/budget/create"
-      >
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm transition-colors hover:text-primary">
-          <span className="material-symbols-outlined text-3xl">add</span>
-        </div>
-        <span className="font-bold text-slate-500 transition-colors hover:text-primary">
-          Create New Budget
-        </span>
-      </Link>
-    </section>
-
-    <div>
-      <section className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {budgetCards.map((budget) => (
-          <Card
-            key={budget.label}
-            className="rounded-[1.5rem] border border-surface-container-high/50 bg-surface-container-lowest p-5 shadow-sm"
-          >
-            <div className="mb-4 flex items-start justify-between">
-              <div
-                className={`flex h-9 w-9 items-center justify-center rounded-full ${budget.iconClass}`}
-              >
-                <span className="material-symbols-outlined text-[18px]">{budget.icon}</span>
-              </div>
-              <details className="relative">
-                <summary className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-surface-container">
-                  <span className="material-symbols-outlined text-[18px]">more_vert</span>
-                </summary>
-                <div className="absolute right-0 z-20 mt-2 w-32 rounded-xl border border-surface-container-high bg-white p-1 shadow-lg">
-                  <button
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-container"
-                    type="button"
-                  >
-                    Update
-                  </button>
-                  <button
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm text-error hover:bg-error-container/60"
-                    type="button"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </details>
-            </div>
-            <h4 className="text-base font-semibold text-on-surface">{budget.label}</h4>
-            <div className="mt-1 flex items-end gap-1">
-              <span
-                className={`text-3xl font-extrabold leading-none ${budget.noteClass === "text-error" ? "text-error" : "text-on-surface"}`}
-              >
-                {budget.amount}
-              </span>
-              <span className="text-[11px] font-semibold text-secondary">/ {budget.budget}</span>
-            </div>
-            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest">
-              <div className={`h-full rounded-full ${budget.color} ${budget.progress}`} />
-            </div>
-            <p
-              className={`mt-3 flex items-center gap-1.5 text-[11px] font-medium ${budget.noteClass}`}
-            >
-              {budget.statusIcon ? (
-                <span className="material-symbols-outlined text-[14px]">{budget.statusIcon}</span>
-              ) : null}
-              {budget.note}
-            </p>
-          </Card>
-        ))}
-      </section>
-
-      <section className="mt-4 flex items-center justify-between border-t border-surface-container-high pt-6">
-        <span className="text-xs font-medium text-slate-400">Showing 1-6 of 12 budgets</span>
         <div className="flex items-center gap-2">
-          <button
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-surface-container-high text-slate-500 opacity-30"
-            disabled
-            type="button"
-          >
-            <span className="material-symbols-outlined text-sm">chevron_left</span>
+          <button className="rounded-xl border border-outline-variant/20 bg-surface-container-lowest px-4 py-2 text-sm font-medium text-on-surface shadow-sm transition-colors hover:bg-surface-container-low">
+            {MONTHS[selectedMonth - 1]} {selectedYear}
           </button>
           <button
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white"
-            type="button"
+            onClick={handlePrevMonth}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-outline-variant/20 bg-surface-container-lowest text-on-surface-variant shadow-sm transition-colors hover:bg-surface-container-low"
           >
-            1
+            <span className="material-symbols-outlined text-base">chevron_left</span>
           </button>
           <button
-            className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-slate-500 transition-colors hover:bg-surface-container"
-            type="button"
+            onClick={handleNextMonth}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-outline-variant/20 bg-surface-container-lowest text-on-surface-variant shadow-sm transition-colors hover:bg-surface-container-low"
           >
-            2
-          </button>
-          <button
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-surface-container-high text-slate-500 transition-colors hover:bg-surface-container"
-            type="button"
-          >
-            <span className="material-symbols-outlined text-sm">chevron_right</span>
+            <span className="material-symbols-outlined text-base">chevron_right</span>
           </button>
         </div>
       </section>
+
+      {/* Summary Section */}
+      <section className="grid grid-cols-1 gap-8 xl:grid-cols-12">
+        <Card
+          className={`col-span-1 flex items-center justify-between rounded-xl border-0 bg-surface-container-low p-10 xl:col-span-7 transition-all duration-300 ${
+            isInitialLoad ? "animate-pulse" : loading ? "opacity-50 pointer-events-none" : "opacity-100"
+          }`}
+        >
+          <div className="space-y-8">
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">
+                Total Monthly Budget
+              </p>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-4xl font-black tracking-tight text-on-surface">
+                  {formatVND(overview?.total_budget).split(" ")[0]}
+                </span>
+                <span className="text-sm font-bold text-on-surface-variant">VNĐ</span>
+              </div>
+            </div>
+
+            <div className="flex gap-16">
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">
+                  Spent
+                </p>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-2xl font-extrabold tracking-tight text-primary">
+                    {formatVND(overview?.total_spent).split(" ")[0]}
+                  </span>
+                  <span className="text-[10px] font-bold text-primary opacity-60">VNĐ</span>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">
+                  Remaining
+                </p>
+                <div className="flex items-baseline gap-1">
+                  <span 
+                    className="text-2xl font-extrabold tracking-tight"
+                    style={{ color: (overview?.remaining || 0) > 0 ? COLORS.SAFE : COLORS.OVER }}
+                  >
+                    {formatVND(overview?.remaining).split(" ")[0]}
+                  </span>
+                  <span 
+                    className="text-[10px] font-bold opacity-60"
+                    style={{ color: (overview?.remaining || 0) > 0 ? COLORS.SAFE : COLORS.OVER }}
+                  >
+                    VNĐ
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4">
+              {overview?.over_budget_categories_count > 0 ? (
+                <div 
+                  className="inline-flex items-center gap-2 rounded-xl border border-error/10 px-3 py-1.5 text-[11px] font-bold shadow-sm transition-all hover:shadow-md"
+                  style={{ backgroundColor: `${COLORS.OVER}15`, color: COLORS.OVER }}
+                >
+                  <span className="material-symbols-outlined text-[16px] leading-none">warning</span>
+                  <span>{overview.over_budget_categories_count} categories over budget</span>
+                </div>
+              ) : (
+                <div 
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/10 px-3 py-1.5 text-[11px] font-bold shadow-sm transition-all hover:shadow-md"
+                  style={{ backgroundColor: `${COLORS.SAFE}15`, color: COLORS.SAFE }}
+                >
+                  <span className="material-symbols-outlined text-[16px] leading-none">check_circle</span>
+                  <span>All budgets are within limits</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="relative hidden h-48 w-48 lg:block">
+            <svg className="h-full w-full -rotate-90 transition-transform duration-500" viewBox="0 0 192 192">
+              <circle
+                cx="96"
+                cy="96"
+                fill="transparent"
+                r="88"
+                stroke="var(--md-sys-color-surface-container-highest)"
+                strokeWidth="10"
+                opacity="0.3"
+              />
+              <circle
+                cx="96"
+                cy="96"
+                fill="transparent"
+                r="88"
+                stroke={ringColor}
+                strokeDasharray={circumference}
+                strokeDashoffset={loading ? circumference : dashOffset}
+                strokeLinecap="round"
+                strokeWidth="10"
+                className="transition-all duration-1000 ease-out"
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span 
+                className="text-4xl font-black tracking-tighter"
+                style={{ color: ringColor }}
+              >
+                {loading ? "..." : `${Math.round(usagePercent)}%`}
+              </span>
+              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-on-surface-variant">
+                Utilized
+              </span>
+            </div>
+          </div>
+        </Card>
+
+        <Link
+          className="col-span-1 flex min-h-[20rem] w-full flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low p-8 transition-all duration-300 hover:border-primary/50 hover:bg-surface-container-lowest xl:col-span-5"
+          to="/budget/create"
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant shadow-sm transition-colors hover:text-primary">
+            <span className="material-symbols-outlined text-3xl">add</span>
+          </div>
+          <span className="font-bold text-on-surface-variant transition-colors hover:text-primary">
+            Create New Budget
+          </span>
+        </Link>
+      </section>
+
+      {/* Budget Cards Grid */}
+      <div className={`transition-all duration-300 ${loading && !isInitialLoad ? "opacity-50 pointer-events-none" : "opacity-100"}`}>
+        <section className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {isInitialLoad
+            ? Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-64 animate-pulse rounded-[1.5rem] bg-surface-container-low"
+                />
+              ))
+            : budgets.map((item) => {
+                const percent = parseFloat(item.percent);
+                const isOver = item.status === "over" || percent >= 100;
+                const isNear = percent >= 80 && percent < 100;
+
+                let note = "Good pacing this month";
+                let noteColor = COLORS.SAFE;
+                let statusIcon = null;
+
+                if (isOver) {
+                  note = "Over budget";
+                  noteColor = COLORS.OVER;
+                  statusIcon = "warning";
+                } else if (isNear) {
+                  note = `Near limit: ${Math.round(percent)}% reached`;
+                  noteColor = COLORS.WARNING;
+                  statusIcon = "error";
+                }
+
+                return (
+                  <Card
+                    key={item.id}
+                    className="rounded-[1.5rem] border border-surface-container-high/50 bg-surface-container-lowest p-5 shadow-sm transition-all hover:shadow-md"
+                  >
+                    <div className="mb-4 flex items-start justify-between">
+                      <div
+                        className="flex h-10 w-10 items-center justify-center rounded-full text-white shadow-sm"
+                        style={{ backgroundColor: item.category.color }}
+                      >
+                        <span className="material-symbols-outlined text-[20px]">
+                          {item.category.icon}
+                        </span>
+                      </div>
+                      <div className="relative">
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMenuOpenId(menuOpenId === item.id ? null : item.id);
+                          }}
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-surface-container"
+                        >
+                          <span className="material-symbols-outlined text-[18px]">more_vert</span>
+                        </button>
+                        {menuOpenId === item.id && (
+                          <div 
+                            ref={menuRef}
+                            className="absolute right-0 z-20 mt-2 w-32 overflow-hidden rounded-xl border border-surface-container-high bg-surface-container-lowest p-0 shadow-lg"
+                          >
+                            <button
+                              onClick={() => handleUpdate(item)}
+                              className="w-full px-4 py-2.5 text-left text-sm transition-colors hover:bg-surface-container-low"
+                              type="button"
+                            >
+                              Update
+                            </button>
+                            <button
+                              onClick={() => handleDelete(item)}
+                              className="w-full px-4 py-2.5 text-left text-sm text-error transition-colors hover:bg-error-container/40"
+                              type="button"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <h4 className="text-base font-semibold text-on-surface">
+                      {item.category.name}
+                    </h4>
+                    <div className="mt-1 flex items-baseline gap-1">
+                      <span
+                        className="text-2xl font-black tracking-tight"
+                        style={{ color: isOver ? COLORS.OVER : "inherit" }}
+                      >
+                        {formatVND(item.spent_amount).split(" ")[0]}
+                      </span>
+                      <span 
+                        className="text-[10px] font-bold opacity-60"
+                        style={{ color: isOver ? COLORS.OVER : "inherit" }}
+                      >
+                        VNĐ
+                      </span>
+                      <span className="ml-1 text-[10px] font-bold text-on-surface-variant opacity-60">
+                        / {formatVND(item.amount)}
+                      </span>
+                    </div>
+                    <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest">
+                      <div
+                        className="h-full rounded-full transition-all duration-1000 ease-out"
+                        style={{ 
+                          width: `${Math.min(percent, 100)}%`,
+                          backgroundColor: isOver ? COLORS.OVER : isNear ? COLORS.WARNING : COLORS.SAFE
+                        }}
+                      />
+                    </div>
+                    <p
+                      className="mt-3 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider"
+                      style={{ color: noteColor }}
+                    >
+                      {statusIcon && (
+                        <span className="material-symbols-outlined text-[14px]">{statusIcon}</span>
+                      )}
+                      {note}
+                    </p>
+                  </Card>
+                );
+              })}
+        </section>
+
+        {/* Empty State */}
+        {!loading && budgets.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-20 text-center text-on-surface-variant">
+            <span className="material-symbols-outlined text-6xl opacity-10 mb-4">savings</span>
+            <p className="text-lg font-medium">No budgets found for this month</p>
+            <p className="text-sm opacity-60">Create a budget to start tracking your goals</p>
+          </div>
+        )}
+
+        {/* Pagination UI - Simplified */}
+        {!loading && pagination.totalPages > 1 && (
+          <section className="mt-8 flex items-center justify-between border-t border-surface-container-high pt-6">
+            <span className="text-xs font-medium text-on-surface-variant">
+              Showing {budgets.length} of {pagination.total} budgets
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => handlePageChange(pagination.currentPage - 1)}
+                className={`flex h-8 w-8 items-center justify-center rounded-full border border-outline-variant/30 transition-all ${
+                  pagination.currentPage === 1 
+                    ? "opacity-30 cursor-not-allowed text-on-surface-variant" 
+                    : "text-on-surface-variant hover:bg-surface-container shadow-sm"
+                }`}
+                disabled={pagination.currentPage === 1}
+              >
+                <span className="material-symbols-outlined text-sm">chevron_left</span>
+              </button>
+              
+              <div className="flex items-center gap-1.5">
+                {Array.from({ length: pagination.totalPages }).map((_, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handlePageChange(idx + 1)}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-all ${
+                      pagination.currentPage === idx + 1
+                        ? "bg-primary text-white shadow-md"
+                        : "text-on-surface-variant hover:bg-surface-container"
+                    }`}
+                  >
+                    {idx + 1}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={() => handlePageChange(pagination.currentPage + 1)}
+                className={`flex h-8 w-8 items-center justify-center rounded-full border border-outline-variant/30 transition-all ${
+                  pagination.currentPage === pagination.totalPages 
+                    ? "opacity-30 cursor-not-allowed text-on-surface-variant" 
+                    : "text-on-surface-variant hover:bg-surface-container shadow-sm"
+                }`}
+                disabled={pagination.currentPage === pagination.totalPages}
+              >
+                <span className="material-symbols-outlined text-sm">chevron_right</span>
+              </button>
+            </div>
+          </section>
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default Budget;

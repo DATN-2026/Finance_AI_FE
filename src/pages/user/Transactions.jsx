@@ -7,6 +7,7 @@ import transactionService from "../../services/transactionService";
 import categoryService from "../../services/categoryService";
 import { showToast } from "../../utils/toast";
 import { showDeleteConfirm } from "../../utils/confirm";
+import { parseError } from "../../utils/error";
 
 const Transactions = () => {
   const navigate = useNavigate();
@@ -108,7 +109,7 @@ const Transactions = () => {
           showToast.success("Transaction deleted successfully");
           fetchTransactions(); // Refresh the list
         } catch (error) {
-          showToast.error(error.message);
+          showToast.error(parseError(error, "Failed to delete transaction"));
         }
       },
     });

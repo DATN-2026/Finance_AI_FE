@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { showToast } from "../../utils/toast";
 import authService from "../../services/authService";
+import { parseError } from "../../utils/error";
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -37,7 +38,7 @@ const Register = () => {
       showToast.success("Registration successful! Please login.");
       navigate("/login");
     } catch (error) {
-      showToast.error(error.message || "Registration failed. Please try again.");
+      showToast.error(parseError(error, "Registration failed. Please try again."));
     } finally {
       setLoading(false);
     }

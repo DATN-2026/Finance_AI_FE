@@ -12,7 +12,7 @@ const categoryService = {
       if (response.data.code === 1000) {
         return formatCategoryList(response.data);
       }
-      throw new Error(response.data.message || "Failed to fetch categories");
+      throw response.data;
     } catch (error) {
       console.error("categoryService.getAllCategories error:", error);
       throw error;

@@ -99,9 +99,7 @@ api.interceptors.response.use(
       }
     }
 
-    const message =
-      error.response?.data?.message || error.message || "An unexpected error occurred";
-    return Promise.reject(new Error(message));
+    return Promise.reject(error);
   },
 );
 

@@ -6,6 +6,7 @@ import transactionService from "../../services/transactionService";
 import categoryService from "../../services/categoryService";
 import { showToast } from "../../utils/toast";
 import { formatVND } from "../../utils/format";
+import { parseError } from "../../utils/error";
 
 
 
@@ -145,7 +146,7 @@ const CreateTransaction = () => {
       }
       navigate("/transactions");
     } catch (error) {
-      showToast.error(error.message || "Something went wrong");
+      showToast.error(parseError(error, "Something went wrong"));
     } finally {
       setLoading(false);
     }

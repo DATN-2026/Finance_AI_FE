@@ -20,7 +20,7 @@ const transactionService = {
       if (response.data.code === 1000) {
         return formatTransactionList(response.data);
       }
-      throw new Error(response.data.message || "Failed to fetch transactions");
+      throw response.data;
     } catch (error) {
       console.error("transactionService.getTransactions error:", error);
       throw error;
@@ -36,7 +36,7 @@ const transactionService = {
       if (response.data.code === 1000) {
         return response.data.result;
       }
-      throw new Error(response.data.message || "Failed to create transaction");
+      throw response.data;
     } catch (error) {
       console.error("transactionService.createTransaction error:", error);
       throw error;
@@ -52,7 +52,7 @@ const transactionService = {
       if (response.data.code === 1000) {
         return response.data.result;
       }
-      throw new Error(response.data.message || "Failed to update transaction");
+      throw response.data;
     } catch (error) {
       console.error("transactionService.updateTransaction error:", error);
       throw error;
@@ -68,7 +68,7 @@ const transactionService = {
       if (response.data.code === 1000) {
         return response.data.result;
       }
-      throw new Error(response.data.message || "Failed to fetch transaction details");
+      throw response.data;
     } catch (error) {
       console.error("transactionService.getTransactionById error:", error);
       throw error;
@@ -84,7 +84,7 @@ const transactionService = {
       if (response.data.code === 1000) {
         return true;
       }
-      throw new Error(response.data.message || "Failed to delete transaction");
+      throw response.data;
     } catch (error) {
       console.error("transactionService.deleteTransaction error:", error);
       throw error;

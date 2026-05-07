@@ -68,6 +68,7 @@ const AppRoutes = () => {
           <Route element={<CreateTransaction />} path="transactions/update/:id" />
           <Route element={<Budget />} path="budget" />
           <Route element={<CreateBudget />} path="budget/create" />
+          <Route element={<CreateBudget />} path="budget/update/:id" />
           <Route element={<Categories />} path="categories" />
           <Route element={<CreateCategory />} path="categories/create" />
           <Route element={<Reports />} path="reports" />
