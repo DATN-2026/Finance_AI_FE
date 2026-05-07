@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { showToast } from "../../utils/toast";
 import authService from "../../services/authService";
+import { parseError } from "../../utils/error";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -24,7 +25,7 @@ const Login = () => {
       showToast.success("Login successfully!");
       navigate("/dashboard"); // Redirect to dashboard or home
     } catch (error) {
-      showToast.error(error.message || "Login failed. Please try again.");
+      showToast.error(parseError(error, "Login failed. Please try again."));
     } finally {
       setLoading(false);
     }

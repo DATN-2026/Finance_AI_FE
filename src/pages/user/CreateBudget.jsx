@@ -1,26 +1,12 @@
 // File: src/pages/user/CreateBudget.jsx
-import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
-
-const initialCategories = [
-  { icon: "home", label: "Housing", color: "text-indigo-500", bg: "bg-indigo-500/10" },
-  { icon: "restaurant", label: "Food", color: "text-rose-500", bg: "bg-rose-500/10" },
-  { icon: "commute", label: "Transport", color: "text-cyan-500", bg: "bg-cyan-500/10" },
-  { icon: "movie", label: "Leisure", color: "text-amber-500", bg: "bg-amber-500/10" },
-  { icon: "shopping_bag", label: "Retail", color: "text-emerald-500", bg: "bg-emerald-500/10" },
-  { icon: "bolt", label: "Utilities", color: "text-blue-500", bg: "bg-blue-500/10" },
-  { icon: "medical_services", label: "Healthcare", color: "text-pink-500", bg: "bg-pink-500/10" },
-  { icon: "school", label: "Education", color: "text-indigo-400", bg: "bg-indigo-400/10" },
-  { icon: "security", label: "Insurance", color: "text-slate-400", bg: "bg-slate-400/10" },
-  { icon: "savings", label: "Savings", color: "text-emerald-400", bg: "bg-emerald-400/10" },
-  { icon: "payments", label: "Debt", color: "text-rose-400", bg: "bg-rose-400/10" },
-  { icon: "flight", label: "Travel", color: "text-sky-500", bg: "bg-sky-500/10" },
-  { icon: "subscriptions", label: "Subs", color: "text-purple-500", bg: "bg-purple-500/10" },
-  { icon: "pets", label: "Pets", color: "text-orange-500", bg: "bg-orange-500/10" },
-  { icon: "fitness_center", label: "Fitness", color: "text-red-500", bg: "bg-red-500/10" },
-];
+import categoryService from "../../services/categoryService";
+import budgetService from "../../services/budgetService";
+import { showToast } from "../../utils/toast";
+import { parseError } from "../../utils/error";
 
 const months = [
   "January",
@@ -42,15 +28,107 @@ const years = Array.from({ length: 5 }, (_, i) => currentYear + i);
 
 const CreateBudget = () => {
   const navigate = useNavigate();
-  const [selectedCategory, setSelectedCategory] = useState("Housing");
+  const { id } = useParams();
+  const isUpdate = !!id;
+
+  const [categories, setCategories] = useState([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [amount, setAmount] = useState("");
   const [month, setMonth] = useState(months[new Date().getMonth()]);
   const [year, setYear] = useState(currentYear);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(isUpdate);
+
+  useEffect(() => {
+    const initData = async () => {
+      try {
+        const catData = await categoryService.getAllCategories();
+        setCategories(catData.items);
+
+        if (isUpdate) {
+          const budget = await budgetService.getBudgetById(id);
+          // Convert to clean integer string to remove trailing .00
+          setAmount(Math.floor(Number(budget.amount)).toString());
+          setMonth(months[budget.month - 1]);
+          setYear(budget.year);
+          setSelectedCategoryId(budget.category?.id);
+        } else if (catData.items.length > 0) {
+          setSelectedCategoryId(catData.items[0].id);
+        }
+      } catch (error) {
+        console.error("initData error:", error);
+        showToast.error("Failed to load initial data");
+      } finally {
+        setFetching(false);
+      }
+    };
+    initData();
+  }, [id, isUpdate]);
 
   const visibleCategories = useMemo(() => {
-    return isExpanded ? initialCategories : initialCategories.slice(0, 6);
-  }, [isExpanded]);
+    if (isExpanded || !categories.length) return categories;
+    
+    const slice = categories.slice(0, 6);
+    // If updating and selected category isn't in first 6, ensure it's visible
+    if (isUpdate && selectedCategoryId && !slice.find(c => c.id === selectedCategoryId)) {
+      const selected = categories.find(c => c.id === selectedCategoryId);
+      if (selected) return [selected, ...categories.filter(c => c.id !== selectedCategoryId).slice(0, 5)];
+    }
+    return slice;
+  }, [isExpanded, categories, isUpdate, selectedCategoryId]);
+
+  const selectedCategory = useMemo(() => {
+    return categories.find((c) => c.id === selectedCategoryId);
+  }, [selectedCategoryId, categories]);
+
+  const handleInitialize = async () => {
+    if (!amount || parseFloat(amount) <= 0) {
+      showToast.error("Please enter a valid amount");
+      return;
+    }
+    if (!selectedCategoryId) {
+      showToast.error("Please select a category");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const monthIndex = months.indexOf(month) + 1;
+      
+      if (isUpdate) {
+        // Only amount, month, and year for updates
+        await budgetService.updateBudget(id, {
+          amount: parseFloat(amount),
+          month: monthIndex,
+          year: year,
+        });
+        showToast.success("Budget updated successfully");
+      } else {
+        await budgetService.createBudget({
+          category_id: selectedCategoryId,
+          amount: parseFloat(amount),
+          month: monthIndex,
+          year: year,
+        });
+        showToast.success("Budget created successfully");
+      }
+      navigate("/budget");
+    } catch (error) {
+      console.error("budget action error:", error);
+      showToast.error(parseError(error, "Action failed"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (fetching) {
+    return (
+      <div className="flex h-[60vh] w-full items-center justify-center">
+        <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full space-y-8 pb-32 pt-6">
@@ -58,10 +136,10 @@ const CreateBudget = () => {
       <section className="flex items-center justify-between">
         <div>
           <h1 className="text-[clamp(1.8rem,2.8vw,2.35rem)] font-extrabold tracking-tight text-on-surface">
-            Create <span className="text-primary">Budget</span>
+            {isUpdate ? "Update" : "Create"} <span className="text-primary">Budget</span>
           </h1>
           <p className="mt-1 text-[clamp(0.8rem,1.1vw,0.92rem)] text-on-surface-variant">
-            Define your financial boundaries for {month} {year}.
+            {isUpdate ? "Modify" : "Define"} your financial boundaries for {month} {year}.
           </p>
         </div>
         <Button onClick={() => navigate("/budget")} variant="ghost" className="px-6">
@@ -71,32 +149,40 @@ const CreateBudget = () => {
       </section>
 
       {/* Main Content Card */}
-      <Card className="overflow-visible border-0 bg-surface-container-lowest p-1 shadow-2xl shadow-blue-900/10">
+      <Card className="overflow-visible border-0 bg-surface-container-lowest p-1 shadow-2xl">
         <div className="space-y-0.5">
           {/* Section: Amount Allocation */}
-          <div className="rounded-t-[1.4rem] bg-gradient-to-b from-primary/[0.03] to-transparent p-10 pb-12">
-            <div className="flex flex-col items-center gap-8 md:flex-row md:justify-between">
-              <div className="w-full space-y-3 md:max-w-md">
+          <div className="rounded-t-[1.4rem] bg-gradient-to-b from-primary/[0.05] to-transparent p-10 pb-12">
+            <div className="flex flex-col items-center gap-10 md:flex-row md:justify-between">
+              <div className="w-full max-w-md space-y-3">
                 <label className="text-[10px] font-black uppercase tracking-[0.25em] text-primary">
                   Budget Limit
                 </label>
-                <div className="relative">
-                  <span className="absolute left-0 top-1/2 -translate-y-1/2 text-4xl font-black text-on-surface-variant/30">
-                    $
-                  </span>
+                <div className="relative flex w-fit max-w-full items-baseline gap-4 overflow-hidden">
                   <input
                     type="number"
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full border-none bg-transparent p-0 pl-8 text-6xl font-black text-on-surface placeholder:text-on-surface-variant/30 focus:ring-0"
+                    min="0"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "" || parseFloat(val) >= 0) {
+                        setAmount(val);
+                      }
+                    }}
+                    placeholder="0"
+                    className="w-full min-w-[120px] border-none bg-transparent p-0 text-[clamp(2.5rem,8vw,4rem)] font-black text-on-surface placeholder:text-on-surface-variant focus:ring-0"
                   />
+                  <span className="shrink-0 text-[clamp(1.5rem,4vw,2.5rem)] font-black text-on-surface-variant">
+                    VNĐ
+                  </span>
                 </div>
               </div>
 
               <div className="flex w-full shrink-0 items-center gap-3 sm:w-auto">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant/60">Month</label>
+                  <label className="text-[10px] font-bold uppercase text-on-surface">
+                    Month
+                  </label>
                   <select
                     value={month}
                     onChange={(e) => setMonth(e.target.value)}
@@ -110,7 +196,9 @@ const CreateBudget = () => {
                   </select>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase text-on-surface-variant/60">Year</label>
+                  <label className="text-[10px] font-bold uppercase text-on-surface">
+                    Year
+                  </label>
                   <select
                     value={year}
                     onChange={(e) => setYear(Number(e.target.value))}
@@ -127,75 +215,92 @@ const CreateBudget = () => {
             </div>
           </div>
 
-          <div className="h-px bg-outline-variant/20 mx-10" />
+          <div className="h-px bg-outline-variant opacity-20 mx-10" />
 
           {/* Section: Category Selection */}
           <div className="p-10 space-y-8">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <h3 className="text-lg font-bold text-on-surface">Curated Categories</h3>
+                <h3 className="text-lg font-bold text-on-surface">
+                  {isUpdate ? "Assigned Category" : "Curated Categories"}
+                </h3>
                 <p className="text-xs font-medium text-on-surface-variant opacity-60">
-                  Select the area of finance this budget controls.
+                  {isUpdate 
+                    ? "Category cannot be changed after creation." 
+                    : "Select the area of finance this budget controls."}
                 </p>
               </div>
-              <button
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="flex items-center gap-2 rounded-full border border-outline-variant/40 px-5 py-2 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high transition-colors"
-              >
-                {isExpanded ? "Fewer" : "More Categories"}
-                <span className="material-symbols-outlined text-[18px]">
-                  {isExpanded ? "collapse_all" : "expand_all"}
-                </span>
-              </button>
+              {!isUpdate && (
+                <button
+                  onClick={() => setIsExpanded(!isExpanded)}
+                  className="flex items-center gap-2 rounded-full border border-outline-variant/40 px-5 py-2 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high transition-colors"
+                >
+                  {isExpanded ? "Fewer" : "More Categories"}
+                  <span className="material-symbols-outlined text-[18px]">
+                    {isExpanded ? "collapse_all" : "expand_all"}
+                  </span>
+                </button>
+              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-              {visibleCategories.map((cat) => (
-                <button
-                  key={cat.label}
-                  onClick={() => setSelectedCategory(cat.label)}
-                  className={`group relative flex items-center gap-4 rounded-xl border-2 p-4 transition-all duration-300 ${
-                    selectedCategory === cat.label
-                      ? "border-primary bg-primary/[0.04] shadow-md shadow-primary/5"
-                      : "border-transparent bg-surface hover:border-surface-variant/40"
-                  }`}
-                >
-                  <div
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${cat.bg} ${cat.color} group-hover:scale-110 transition-transform duration-300`}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleCategories.map((cat) => {
+                const isSelected = selectedCategoryId === cat.id;
+                const isDisabled = isUpdate && !isSelected;
+
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => !isDisabled && setSelectedCategoryId(cat.id)}
+                    className={`group relative flex items-center gap-4 rounded-xl border-2 p-4 transition-all duration-300 ${
+                      isSelected
+                        ? "border-primary bg-primary/[0.04] shadow-md shadow-primary/5"
+                        : "border-transparent bg-surface-container-low hover:border-outline-variant/40 hover:bg-surface-container-high"
+                    } ${isDisabled ? "opacity-30 cursor-not-allowed grayscale" : ""}`}
                   >
-                    <span
-                      className={`material-symbols-outlined text-2xl ${selectedCategory === cat.label ? "font-fill" : ""}`}
+                    <div
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110"
+                      style={{ backgroundColor: `${cat.color}15`, color: cat.color }}
                     >
-                      {cat.icon}
-                    </span>
-                  </div>
-                  <div className="text-left">
-                    <p
-                      className={`text-sm font-bold ${selectedCategory === cat.label ? "text-primary" : "text-on-surface"}`}
-                    >
-                      {cat.label}
-                    </p>
-                    <p className={`text-[10px] font-medium ${selectedCategory === cat.label ? "text-primary/70" : "text-on-surface-variant/60"}`}>Select Category</p>
-                  </div>
-                  {selectedCategory === cat.label && (
-                    <div className="absolute top-2 right-2 text-primary font-fill">
-                      <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                      <span
+                        className={`material-symbols-outlined text-2xl ${isSelected ? "font-fill" : ""}`}
+                      >
+                        {cat.icon}
+                      </span>
                     </div>
-                  )}
-                </button>
-              ))}
+                    <div className="text-left">
+                      <p
+                        className={`text-sm font-bold ${isSelected ? "text-primary" : "text-on-surface"}`}
+                      >
+                        {cat.name}
+                      </p>
+                      <p
+                        className={`text-[10px] font-medium ${isSelected ? "text-primary opacity-80" : "text-on-surface-variant"}`}
+                      >
+                        {isSelected ? "Selected" : "Select Category"}
+                      </p>
+                    </div>
+                    {isSelected && (
+                      <div className="absolute right-2 top-2 font-fill text-primary">
+                        <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="h-px bg-outline-variant/10 mx-10" />
+          <div className="h-px bg-outline-variant opacity-20 mx-10" />
 
           {/* Footer Area inside the Card */}
-          <div className="p-10 bg-surface-container-low/30 rounded-b-[1.4rem]">
+          <div className="p-10 bg-surface-container-low rounded-b-[1.4rem] border-t border-outline-variant/10">
             <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
               <div className="space-y-1 text-center sm:text-left">
                 <p className="text-sm font-bold text-on-surface">Ready to specialize?</p>
-                <p className="text-xs font-medium text-on-surface-variant opacity-70">
-                  Limiting <span className="font-bold text-primary">{selectedCategory}</span> for{" "}
+                <p className="text-xs font-medium text-on-surface-variant">
+                  {isUpdate ? "Updating" : "Limiting"}{" "}
+                  <span className="font-bold text-primary">{selectedCategory?.name}</span> for{" "}
                   <span className="underline decoration-primary decoration-2 underline-offset-4">
                     {month} {year}
                   </span>
@@ -203,10 +308,11 @@ const CreateBudget = () => {
                 </p>
               </div>
               <Button
-                onClick={() => navigate("/budget")}
-                className="w-full sm:w-auto px-12 py-4 shadow-xl shadow-primary/20 text-base"
+                onClick={handleInitialize}
+                disabled={loading}
+                className="w-full sm:w-auto px-12 py-4 shadow-xl text-base"
               >
-                Initialize Budget
+                {loading ? (isUpdate ? "Updating..." : "Creating...") : (isUpdate ? "Save Changes" : "Initialize Budget")}
               </Button>
             </div>
           </div>

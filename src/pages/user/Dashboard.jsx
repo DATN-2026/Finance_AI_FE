@@ -60,7 +60,7 @@ const MONTHS = [
 ];
 
 // ─── Budget vs Actual component ─────────────────────────────────────────────
-const BudgetVsActual = ({ data = [] }) => {
+const BudgetVsActual = ({ data = [], onViewAll }) => {
   const [tooltip, setTooltip] = useState(null);
 
   const getBudgetBarColor = (pct) => {
@@ -96,7 +96,7 @@ const BudgetVsActual = ({ data = [] }) => {
         onMouseLeave={() => setTooltip(null)}
       >
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="min-w-0 flex items-center gap-2.5">
             <span
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white shadow-sm"
               style={{ backgroundColor: item.category.color }}
@@ -141,7 +141,10 @@ const BudgetVsActual = ({ data = [] }) => {
     <div className="relative flex min-w-0 flex-col">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className={sectionTitleClass}>Budget vs Actual</h2>
-        <button className="flex items-center gap-1 rounded-lg px-2 py-1 text-[0.78rem] font-medium text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface">
+        <button 
+          onClick={onViewAll}
+          className="flex items-center gap-1 rounded-lg px-2 py-1 text-[0.78rem] font-medium text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface"
+        >
           View All
           <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
             chevron_right
@@ -202,7 +205,7 @@ const Dashboard = () => {
   const [chartsReady, setChartsReady] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const [currentDate, setCurrentDate] = useState(new Date(2026, 3));
+  const [currentDate, setCurrentDate] = useState(new Date());
   const selectedMonth = currentDate.getMonth() + 1;
   const selectedYear = currentDate.getFullYear();
 
@@ -288,6 +291,15 @@ const Dashboard = () => {
       state: {
         startDate: formatDate(start),
         endDate: formatDate(end),
+      },
+    });
+  };
+
+  const handleViewAllBudget = () => {
+    navigate("/budget", {
+      state: {
+        month: selectedMonth,
+        year: selectedYear,
       },
     });
   };
@@ -617,7 +629,7 @@ const Dashboard = () => {
         </Card>
 
         <Card className="min-w-0 rounded-2xl border border-surface-container-high/50 p-4 xl:col-span-4">
-          <BudgetVsActual data={budgets} />
+          <BudgetVsActual data={budgets} onViewAll={handleViewAllBudget} />
         </Card>
       </section>
 

@@ -21,7 +21,7 @@ const authService = {
 
       return response.data.result;
     } else {
-      throw new Error(response.data.message || "Login Failed");
+      throw response.data;
     }
   },
 
@@ -30,7 +30,7 @@ const authService = {
     if (response.data.code === 1000) {
       return response.data.result;
     } else {
-      throw new Error(response.data.message || "Register Failed");
+      throw response.data;
     }
   },
 
@@ -64,7 +64,7 @@ const authService = {
           userCache = response.data.result; // Cache result
           return userCache;
         }
-        throw new Error(response.data.message || "Failed to get user info");
+        throw response.data;
       })
       .catch((err) => {
         userPromise = null; // Reset promise on error so we can try again

@@ -159,7 +159,7 @@
 
   /* ── Cards (global — all Card components) ── */
   .dark .rounded-\[1\.5rem\] {
-    background: #121214 !important;
+    background: #121214;
     border-color: #25272b !important;
   }
 
