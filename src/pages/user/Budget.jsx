@@ -1,12 +1,12 @@
 // File: src/pages/user/Budget.jsx
-import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Card from "../../components/common/Card";
 import budgetService from "../../services/budgetService";
-import { showToast } from "../../utils/toast";
-import { formatVND } from "../../utils/format";
 import { showDeleteConfirm } from "../../utils/confirm";
 import { parseError } from "../../utils/error";
+import { formatVND } from "../../utils/format";
+import { showToast } from "../../utils/toast";
 
 const MONTHS = [
   "January",
@@ -142,7 +142,8 @@ const Budget = () => {
   const usagePercent = overview?.usage_percent || 0;
   const dashOffset = circumference - (Math.min(usagePercent, 100) / 100) * circumference;
 
-  const ringColor = usagePercent >= 100 ? COLORS.OVER : usagePercent >= 80 ? COLORS.WARNING : COLORS.SAFE;
+  const ringColor =
+    usagePercent >= 100 ? COLORS.OVER : usagePercent >= 80 ? COLORS.WARNING : COLORS.SAFE;
 
   return (
     <div className="space-y-12 pb-40">
@@ -179,30 +180,34 @@ const Budget = () => {
       {/* Summary Section */}
       <section className="grid grid-cols-1 gap-8 xl:grid-cols-12">
         <Card
-          className={`col-span-1 flex items-center justify-between rounded-xl border-0 bg-surface-container-low p-10 xl:col-span-7 transition-all duration-300 ${
-            isInitialLoad ? "animate-pulse" : loading ? "opacity-50 pointer-events-none" : "opacity-100"
+          className={`col-span-1 flex flex-col items-center justify-between gap-8 rounded-xl border-0 bg-surface-container-low p-6 sm:flex-row sm:items-center sm:gap-4 md:p-10 xl:col-span-7 transition-all duration-300 ${
+            isInitialLoad
+              ? "animate-pulse"
+              : loading
+                ? "opacity-50 pointer-events-none"
+                : "opacity-100"
           }`}
         >
-          <div className="space-y-8">
+          <div className="w-full space-y-8 sm:w-auto">
             <div className="space-y-1">
               <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">
                 Total Monthly Budget
               </p>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-4xl font-black tracking-tight text-on-surface">
+                <span className="tabular-nums text-4xl font-black tracking-tight text-on-surface">
                   {formatVND(overview?.total_budget).split(" ")[0]}
                 </span>
                 <span className="text-sm font-bold text-on-surface-variant">VNĐ</span>
               </div>
             </div>
 
-            <div className="flex gap-16">
+            <div className="flex gap-8 md:gap-16">
               <div className="space-y-1">
                 <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-on-surface-variant">
                   Spent
                 </p>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-2xl font-extrabold tracking-tight text-primary">
+                  <span className="tabular-nums text-2xl font-extrabold tracking-tight text-primary">
                     {formatVND(overview?.total_spent).split(" ")[0]}
                   </span>
                   <span className="text-[10px] font-bold text-primary opacity-60">VNĐ</span>
@@ -213,13 +218,13 @@ const Budget = () => {
                   Remaining
                 </p>
                 <div className="flex items-baseline gap-1">
-                  <span 
-                    className="text-2xl font-extrabold tracking-tight"
+                  <span
+                    className="tabular-nums text-2xl font-extrabold tracking-tight"
                     style={{ color: (overview?.remaining || 0) > 0 ? COLORS.SAFE : COLORS.OVER }}
                   >
                     {formatVND(overview?.remaining).split(" ")[0]}
                   </span>
-                  <span 
+                  <span
                     className="text-[10px] font-bold opacity-60"
                     style={{ color: (overview?.remaining || 0) > 0 ? COLORS.SAFE : COLORS.OVER }}
                   >
@@ -231,27 +236,34 @@ const Budget = () => {
 
             <div className="pt-4">
               {overview?.over_budget_categories_count > 0 ? (
-                <div 
+                <div
                   className="inline-flex items-center gap-2 rounded-xl border border-error/10 px-3 py-1.5 text-[11px] font-bold shadow-sm transition-all hover:shadow-md"
                   style={{ backgroundColor: `${COLORS.OVER}15`, color: COLORS.OVER }}
                 >
-                  <span className="material-symbols-outlined text-[16px] leading-none">warning</span>
+                  <span className="material-symbols-outlined text-[16px] leading-none">
+                    warning
+                  </span>
                   <span>{overview.over_budget_categories_count} categories over budget</span>
                 </div>
               ) : (
-                <div 
+                <div
                   className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/10 px-3 py-1.5 text-[11px] font-bold shadow-sm transition-all hover:shadow-md"
                   style={{ backgroundColor: `${COLORS.SAFE}15`, color: COLORS.SAFE }}
                 >
-                  <span className="material-symbols-outlined text-[16px] leading-none">check_circle</span>
+                  <span className="material-symbols-outlined text-[16px] leading-none">
+                    check_circle
+                  </span>
                   <span>All budgets are within limits</span>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="relative hidden h-48 w-48 lg:block">
-            <svg className="h-full w-full -rotate-90 transition-transform duration-500" viewBox="0 0 192 192">
+          <div className="relative h-32 w-32 shrink-0 md:h-48 md:w-48">
+            <svg
+              className="h-full w-full -rotate-90 transition-transform duration-500"
+              viewBox="0 0 192 192"
+            >
               <circle
                 cx="96"
                 cy="96"
@@ -275,8 +287,8 @@ const Budget = () => {
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span 
-                className="text-4xl font-black tracking-tighter"
+              <span
+                className="text-2xl font-black tracking-tighter md:text-4xl"
                 style={{ color: ringColor }}
               >
                 {loading ? "..." : `${Math.round(usagePercent)}%`}
@@ -302,7 +314,9 @@ const Budget = () => {
       </section>
 
       {/* Budget Cards Grid */}
-      <div className={`transition-all duration-300 ${loading && !isInitialLoad ? "opacity-50 pointer-events-none" : "opacity-100"}`}>
+      <div
+        className={`transition-all duration-300 ${loading && !isInitialLoad ? "opacity-50 pointer-events-none" : "opacity-100"}`}
+      >
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {isInitialLoad
             ? Array.from({ length: 6 }).map((_, idx) => (
@@ -333,7 +347,10 @@ const Budget = () => {
                 return (
                   <Card
                     key={item.id}
-                    className="rounded-[1.5rem] border border-surface-container-high/50 bg-surface-container-lowest p-5 shadow-sm transition-all hover:shadow-md"
+                    className="group ambient-shadow relative rounded-[1.5rem] border border-surface-container-high/50 bg-surface-container-lowest p-5 shadow-sm transition-all duration-500 hover:-translate-y-1.5 hover:shadow-2xl dark:border-white/5 dark:bg-[#121214] dark:hover:border-primary/30 dark:hover:shadow-[0_20px_50px_rgba(0,0,0,0.4)]"
+                    style={{
+                      "--glow-color": `${item.category.color}33`,
+                    }}
                   >
                     <div className="mb-4 flex items-start justify-between">
                       <div
@@ -345,7 +362,7 @@ const Budget = () => {
                         </span>
                       </div>
                       <div className="relative">
-                        <button 
+                        <button
                           onClick={(e) => {
                             e.stopPropagation();
                             setMenuOpenId(menuOpenId === item.id ? null : item.id);
@@ -355,7 +372,7 @@ const Budget = () => {
                           <span className="material-symbols-outlined text-[18px]">more_vert</span>
                         </button>
                         {menuOpenId === item.id && (
-                          <div 
+                          <div
                             ref={menuRef}
                             className="absolute right-0 z-20 mt-2 w-32 overflow-hidden rounded-xl border border-surface-container-high bg-surface-container-lowest p-0 shadow-lg"
                           >
@@ -387,7 +404,7 @@ const Budget = () => {
                       >
                         {formatVND(item.spent_amount).split(" ")[0]}
                       </span>
-                      <span 
+                      <span
                         className="text-[10px] font-bold opacity-60"
                         style={{ color: isOver ? COLORS.OVER : "inherit" }}
                       >
@@ -400,9 +417,13 @@ const Budget = () => {
                     <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest">
                       <div
                         className="h-full rounded-full transition-all duration-1000 ease-out"
-                        style={{ 
+                        style={{
                           width: `${Math.min(percent, 100)}%`,
-                          backgroundColor: isOver ? COLORS.OVER : isNear ? COLORS.WARNING : COLORS.SAFE
+                          backgroundColor: isOver
+                            ? COLORS.OVER
+                            : isNear
+                              ? COLORS.WARNING
+                              : COLORS.SAFE,
                         }}
                       />
                     </div>
@@ -421,7 +442,7 @@ const Budget = () => {
         </section>
 
         {/* Empty State */}
-        {!loading && budgets.length === 0 && (
+        {!isInitialLoad && budgets.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center text-on-surface-variant">
             <span className="material-symbols-outlined text-6xl opacity-10 mb-4">savings</span>
             <p className="text-lg font-medium">No budgets found for this month</p>
@@ -430,24 +451,26 @@ const Budget = () => {
         )}
 
         {/* Pagination UI - Simplified */}
-        {!loading && pagination.totalPages > 1 && (
+        {!isInitialLoad && pagination.totalPages > 1 && (
           <section className="mt-8 flex items-center justify-between border-t border-surface-container-high pt-6">
             <span className="text-xs font-medium text-on-surface-variant">
               Showing {budgets.length} of {pagination.total} budgets
             </span>
-            <div className="flex items-center gap-2">
+            <div
+              className={`flex items-center gap-2 ${loading ? "opacity-30 pointer-events-none" : ""}`}
+            >
               <button
                 onClick={() => handlePageChange(pagination.currentPage - 1)}
                 className={`flex h-8 w-8 items-center justify-center rounded-full border border-outline-variant/30 transition-all ${
-                  pagination.currentPage === 1 
-                    ? "opacity-30 cursor-not-allowed text-on-surface-variant" 
+                  pagination.currentPage === 1
+                    ? "opacity-30 cursor-not-allowed text-on-surface-variant"
                     : "text-on-surface-variant hover:bg-surface-container shadow-sm"
                 }`}
                 disabled={pagination.currentPage === 1}
               >
                 <span className="material-symbols-outlined text-sm">chevron_left</span>
               </button>
-              
+
               <div className="flex items-center gap-1.5">
                 {Array.from({ length: pagination.totalPages }).map((_, idx) => (
                   <button
@@ -467,8 +490,8 @@ const Budget = () => {
               <button
                 onClick={() => handlePageChange(pagination.currentPage + 1)}
                 className={`flex h-8 w-8 items-center justify-center rounded-full border border-outline-variant/30 transition-all ${
-                  pagination.currentPage === pagination.totalPages 
-                    ? "opacity-30 cursor-not-allowed text-on-surface-variant" 
+                  pagination.currentPage === pagination.totalPages
+                    ? "opacity-30 cursor-not-allowed text-on-surface-variant"
                     : "text-on-surface-variant hover:bg-surface-container shadow-sm"
                 }`}
                 disabled={pagination.currentPage === pagination.totalPages}

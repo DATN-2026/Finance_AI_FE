@@ -7,6 +7,12 @@ const MainLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
+
+  if (location.pathname !== prevPathname) {
+    setPrevPathname(location.pathname);
+    setIsVisible(true);
+  }
 
   // Smart Header Logic: Hide on Scroll Down, Show on Scroll Up
   useEffect(() => {
@@ -36,7 +42,6 @@ const MainLayout = () => {
 
     htmlElement.style.scrollBehavior = "auto";
     window.scrollTo(0, 0);
-    setIsVisible(true);
 
     return () => {
       htmlElement.style.scrollBehavior = previousScrollBehavior;

@@ -269,22 +269,22 @@ const Transactions = () => {
 
       <Card className="overflow-hidden rounded-lg border-0 bg-surface-container-lowest">
         <div className="overflow-x-auto min-h-[400px]">
-          <table className="w-full min-w-[900px] border-collapse text-left">
+          <table className="w-full min-w-[1000px] border-collapse text-left">
             <thead>
               <tr className="bg-surface-container-low/50 dark:bg-white/5">
-                <th className="px-8 py-5 text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
+                <th className="px-8 py-5 min-w-[120px] text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
                   Date
                 </th>
-                <th className="px-8 py-5 text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
+                <th className="px-8 py-5 min-w-[250px] text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
                   Description
                 </th>
-                <th className="px-8 py-5 text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
+                <th className="px-8 py-5 min-w-[150px] text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
                   Category
                 </th>
-                <th className="px-8 py-5 text-right text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
+                <th className="px-8 py-5 min-w-[160px] text-right text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
                   Amount
                 </th>
-                <th className="px-8 py-5 text-center text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
+                <th className="px-8 py-5 min-w-[120px] text-center text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
                   Actions
                 </th>
               </tr>
@@ -328,7 +328,7 @@ const Transactions = () => {
                         </span>
                       </td>
                       <td className="px-8 py-6">
-                        <div className="flex items-center justify-center gap-3 opacity-0 transition-opacity group-hover:opacity-100">
+                        <div className="flex items-center justify-center gap-3 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
                           <button
                             className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-blue-50 hover:text-blue-600 transition-colors"
                             onClick={() =>
