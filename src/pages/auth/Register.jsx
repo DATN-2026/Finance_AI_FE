@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { showToast } from "../../utils/toast";
 import authService from "../../services/authService";
 import { parseError } from "../../utils/error";
+import { showToast } from "../../utils/toast";
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -100,6 +100,7 @@ const Register = () => {
                   className="w-full rounded-xl bg-surface-container-low px-5 py-4 outline-none ring-1 ring-outline-variant/20 transition-all placeholder:text-outline-variant focus:bg-white focus:ring-2 focus:ring-primary/40"
                   placeholder="curator@theatelier.com"
                   type="email"
+                  autoComplete="email"
                   value={formData.email}
                   onChange={handleChange}
                 />
@@ -111,6 +112,7 @@ const Register = () => {
                   className="w-full rounded-xl bg-surface-container-low px-5 py-4 outline-none ring-1 ring-outline-variant/20 transition-all placeholder:text-outline-variant focus:bg-white focus:ring-2 focus:ring-primary/40"
                   placeholder="Password"
                   type="password"
+                  autoComplete="new-password"
                   value={formData.password}
                   onChange={handleChange}
                 />
@@ -119,6 +121,7 @@ const Register = () => {
                   className="w-full rounded-xl bg-surface-container-low px-5 py-4 outline-none ring-1 ring-outline-variant/20 transition-all placeholder:text-outline-variant focus:bg-white focus:ring-2 focus:ring-primary/40"
                   placeholder="Confirm"
                   type="password"
+                  autoComplete="new-password"
                   value={formData.confirmPassword}
                   onChange={handleChange}
                 />

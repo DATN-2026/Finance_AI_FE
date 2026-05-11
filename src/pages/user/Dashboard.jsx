@@ -138,10 +138,10 @@ const BudgetVsActual = ({ data = [], onViewAll }) => {
   };
 
   return (
-    <div className="relative flex min-w-0 flex-col">
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="relative flex min-w-0 flex-col flex-1">
+      <div className="mb-6 flex items-center justify-between gap-3">
         <h2 className={sectionTitleClass}>Budget vs Actual</h2>
-        <button 
+        <button
           onClick={onViewAll}
           className="flex items-center gap-1 rounded-lg px-2 py-1 text-[0.78rem] font-medium text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface"
         >
@@ -152,14 +152,14 @@ const BudgetVsActual = ({ data = [], onViewAll }) => {
         </button>
       </div>
 
-      <div className="-mx-2 space-y-0.5">
+      <div className="-mx-2 flex-1 flex flex-col justify-center">
         {data.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-6 text-center text-on-surface-variant">
-            <span className="material-symbols-outlined text-3xl opacity-20 mb-1">savings</span>
+          <div className="flex flex-col items-center justify-center py-9 text-center text-on-surface-variant">
+            <span className="material-symbols-outlined text-4xl opacity-20 mb-2">savings</span>
             <p className="text-xs">No budgets set</p>
           </div>
         ) : (
-          data.map((item, idx) => renderRow(item, idx))
+          <div className="space-y-0.5">{data.map((item, idx) => renderRow(item, idx))}</div>
         )}
       </div>
 
@@ -406,7 +406,7 @@ const Dashboard = () => {
                 <p className="text-[clamp(0.9rem,1.2vw,1.05rem)] font-semibold text-on-surface-variant">
                   {item.title}
                 </p>
-                <p className="mt-2 truncate text-[clamp(1.55rem,2.7vw,2.2rem)] font-bold tracking-tight text-on-surface">
+                <p className="mt-2 break-words text-[clamp(1.55rem,2.7vw,2.2rem)] font-bold tracking-tight text-on-surface">
                   {item.value}
                 </p>
                 <div
@@ -608,7 +608,7 @@ const Dashboard = () => {
                   </div>
                 </>
               ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center py-10 text-on-surface-variant mx-auto">
+                <div className="flex-1 flex flex-col items-center justify-center py-11 text-center text-on-surface-variant">
                   <span className="material-symbols-outlined text-4xl mb-2 opacity-20">
                     donut_large
                   </span>
@@ -628,7 +628,7 @@ const Dashboard = () => {
           </div>
         </Card>
 
-        <Card className="min-w-0 rounded-2xl border border-surface-container-high/50 p-4 xl:col-span-4">
+        <Card className="min-w-0 rounded-2xl border border-surface-container-high/50 p-5 xl:col-span-4 flex flex-col">
           <BudgetVsActual data={budgets} onViewAll={handleViewAllBudget} />
         </Card>
       </section>

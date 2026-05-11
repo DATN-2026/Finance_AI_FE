@@ -99,6 +99,27 @@
     color: #adc6ff;
   }
 
+  /* ── Sidebar Nav Item Improvements ── */
+  .dark aside .bg-primary\/10 {
+    background-color: rgba(0, 88, 190, 0.25) !important;
+    box-shadow: inset 4px 0 0 0 #0058be;
+    border-radius: 0 1.5rem 1.5rem 0;
+    margin-left: -1.5rem;
+    padding-left: 2.5rem;
+  }
+
+  .dark aside .material-symbols-outlined {
+    font-variation-settings:
+      "FILL" 0,
+      "wght" 400;
+  }
+
+  .dark aside .text-primary .material-symbols-outlined {
+    font-variation-settings:
+      "FILL" 1,
+      "wght" 500;
+  }
+
   .dark aside .text-slate-400,
   .dark aside .text-slate-500 {
     color: #9ca3af;
@@ -396,5 +417,14 @@
 
   .app-scrollbar::-webkit-scrollbar-thumb:hover {
     background: #c2c6d6;
+  }
+  /* Hide scrollbar completely — keeps scroll functionality */
+  /* TODO: fix scrollbar in category modal*/
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
