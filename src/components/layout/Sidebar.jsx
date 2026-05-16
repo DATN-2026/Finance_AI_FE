@@ -10,7 +10,6 @@ const navItems = [
   { label: "Categories", icon: "category", to: "/categories" },
   { label: "Analytics", icon: "insights", to: "/reports" },
   { label: "Goals", icon: "ads_click", to: "/goals" },
-  { label: "AI Assistant", icon: "smart_toy", to: "/ai-assistant" },
 ];
 
 const Sidebar = ({ isOpen, onClose }) => {

@@ -37,33 +37,40 @@
 }
 
 @layer components {
-  @keyframes route-soft-enter {
+  @keyframes ai-popup-enter {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.995);
+      transform: translateY(15px) scale(0.95);
     }
-
     to {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
   }
 
-  .route-soft-enter {
-    animation: route-soft-enter 420ms cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: opacity, transform;
+  @keyframes message-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
-  .route-soft-enter-slow {
-    animation-duration: 560ms;
+  .ai-popup-enter {
+    animation: ai-popup-enter 450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transform-origin: bottom right;
+    will-change: transform, opacity;
+  }
+
+  .message-in {
+    animation: message-in 0.3s ease-out forwards;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .route-soft-enter {
-      animation: none;
-    }
-
-    .route-soft-enter-slow {
+    .route-soft-enter, .ai-popup-enter, .message-in {
       animation: none;
     }
   }
@@ -366,18 +373,22 @@
      ══════════════════════════════════════════════════════════ */
 
   .glass-panel {
-    background: rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.9);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
   }
 
   .dark .glass-panel {
-    background: rgba(18, 20, 24, 0.74);
+    background: rgba(18, 20, 24, 0.94);
     border-color: rgba(255, 255, 255, 0.12);
   }
 
   .signature-gradient {
     @apply bg-gradient-to-br from-primary to-primary-container;
+  }
+
+  .ai-gradient {
+    @apply bg-gradient-to-br from-blue-500 to-emerald-500;
   }
 
   .ambient-shadow {
@@ -426,5 +437,38 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  /* Recharts Custom Styles */
+  .recharts-pie-label-text {
+    fill: #ffffff !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+  }
+  .recharts-legend-item-text {
+    color: #ffffff !important;
+    font-size: 12px !important;
+  }
+  .recharts-cartesian-axis-tick-value {
+    fill: #9ca3af !important;
+    font-size: 11px !important;
+  }
+
+  /* Premium UI Enhancements */
+  @keyframes slide-in-right {
+    from { transform: translateX(20px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  .animate-slide-in-right {
+    animation: slide-in-right 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  
+  .liquid-button {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .liquid-button:active {
+    transform: scale(0.95);
   }
 }

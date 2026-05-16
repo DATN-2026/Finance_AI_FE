@@ -220,8 +220,9 @@ const Budget = () => {
                 <div className="flex items-baseline gap-1">
                   <span
                     className="tabular-nums text-2xl font-extrabold tracking-tight"
-                    style={{ color: (overview?.remaining || 0) > 0 ? COLORS.SAFE : COLORS.OVER }}
+                    style={{ color: (overview?.remaining || 0) >= 0 ? COLORS.SAFE : COLORS.OVER }}
                   >
+                    {(overview?.remaining || 0) < 0 ? "-" : ""}
                     {formatVND(overview?.remaining).split(" ")[0]}
                   </span>
                   <span

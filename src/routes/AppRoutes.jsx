@@ -6,7 +6,6 @@ import ProtectedRoute from "../components/auth/ProtectedRoute";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
-import AIAssistant from "../pages/user/AIAssistant";
 import Budget from "../pages/user/Budget";
 import Categories from "../pages/user/Categories";
 import CreateBudget from "../pages/user/CreateBudget";
@@ -73,7 +72,6 @@ const AppRoutes = () => {
           <Route element={<CreateCategory />} path="categories/create" />
           <Route element={<Reports />} path="reports" />
           <Route element={<Goals />} path="goals" />
-          <Route element={<AIAssistant />} path="ai-assistant" />
           <Route element={<Settings />} path="settings" />
         </Route>
       </Route>
