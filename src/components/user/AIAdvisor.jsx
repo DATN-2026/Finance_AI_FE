@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, Fragment } from "react";
 import { createPortal } from "react-dom";
 import {
   Bot,
@@ -10,10 +10,15 @@ import {
   Maximize2,
   Minimize2,
   X,
+  Loader2,
 } from "lucide-react";
 import aiService from "../../services/aiService";
 import authService from "../../services/authService";
 import ChatChart from "./ChatChart";
+import { formatCurrency } from "../../lib/currency";
+import { CheckCircle2, Calendar, Tag, CreditCard, Bell } from "lucide-react";
+import { toast } from "react-toastify";
+import { parseError } from "../../utils/error";
 
 const quickActions = [
   {
@@ -34,7 +39,7 @@ const quickActions = [
     id: "3",
     title: "Recent Expenses",
     icon: <Zap className="h-3 w-3 mr-1" />,
-    query: "What are my biggest expenses this month?",
+    query: "What are my 5 biggest expenses over the past 3 months?",
     color: "from-amber-500 to-orange-500",
   },
 ];
@@ -69,35 +74,83 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
     return user?.id ? `${key}_${user.id}` : key;
   };
 
-  useEffect(() => {
-    if (!user?.id) return;
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const scrollContainerRef = useRef(null);
 
-    const savedMessages = localStorage.getItem(getStorageKey("ai_chat_history"));
-    if (savedMessages) {
-      setMessages(
-        JSON.parse(savedMessages).map((msg) => ({
-          ...msg,
-          timestamp: new Date(msg.timestamp),
-        })),
-      );
-    } else {
-      setMessages([
-        {
-          id: "1",
-          text: `Hello ${getUserName()}! 👋 I'm your AI financial assistant.\n\n**Here's what I can help you with:**\n\n💰 **Spending Analysis** - View your spending patterns and trends\n📊 **Budget Tracking** - Check your budget status and get alerts\n📝 **Expense Management** - Add expenses\n💳 **Recent Transactions** - See your latest expenses`,
-          sender: "ai",
-          timestamp: new Date(),
-        },
-      ]);
+  const loadHistory = async (isInitial = false) => {
+    if (!user?.id) return;
+    if (!isInitial && (!hasMore || isLoadingMore)) return;
+
+    setIsLoadingMore(true);
+    try {
+      const currentOffset = isInitial ? 0 : offset;
+      const limit = 20;
+      const data = await aiService.getHistory(limit, currentOffset);
+
+      const fetchedMessages = data.items
+        .map((item) => ({
+          id: item.id,
+          text: item.content,
+          sender: item.sender === "assistant" ? "ai" : "user",
+          timestamp: new Date(item.created_at),
+        }))
+        .reverse(); // Reverse because API usually returns newest first
+
+      if (isInitial) {
+        if (fetchedMessages.length === 0) {
+          setMessages([
+            {
+              id: "1",
+              text: `Hello ${getUserName()}! 👋 I'm your AI financial assistant.\n\n**Here's what I can help you with:**\n\n💰 **Spending Analysis** - View your spending patterns and trends\n📊 **Budget Tracking** - Check your budget status and get alerts\n📝 **Expense Management** - Add expenses\n💳 **Recent Transactions** - See your latest expenses`,
+              sender: "ai",
+              timestamp: new Date(),
+            },
+          ]);
+        } else {
+          setMessages(fetchedMessages);
+        }
+        setOffset(limit);
+        setHasMore(data.items.length === limit);
+        setTimeout(() => scrollToBottom("auto"), 100);
+      } else {
+        const container = scrollContainerRef.current;
+        const scrollHeightBefore = container ? container.scrollHeight : 0;
+
+        setMessages((prev) => [...fetchedMessages, ...prev]);
+        setOffset(currentOffset + limit);
+        setHasMore(data.items.length === limit);
+
+        setTimeout(() => {
+          if (container) {
+            container.scrollTop = container.scrollHeight - scrollHeightBefore;
+          }
+        }, 0);
+      }
+    } catch (error) {
+      console.error("Failed to load history:", error);
+    } finally {
+      setIsLoadingMore(false);
     }
+  };
+
+  useEffect(() => {
+    loadHistory(true);
   }, [user?.id]);
 
-  useEffect(() => {
-    if (messages.length > 0 && user?.id) {
-      localStorage.setItem(getStorageKey("ai_chat_history"), JSON.stringify(messages));
+  const handleScroll = (e) => {
+    if (e.target.scrollTop === 0 && hasMore && !isLoadingMore) {
+      loadHistory(false);
     }
-    scrollToBottom();
-  }, [messages, user?.id]);
+  };
+
+  useEffect(() => {
+    // Only scroll to bottom automatically when a new message is added by user or AI, not on pagination
+    if (offset <= 20) {
+      scrollToBottom();
+    }
+  }, [messages, offset]);
 
   const scrollToBottom = (behavior = "smooth") => {
     messagesEndRef.current?.scrollIntoView({ behavior });
@@ -112,18 +165,88 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
 
   const handleClearChat = () => setShowClearChatModal(true);
 
-  const confirmClearChat = () => {
-    localStorage.removeItem(getStorageKey("ai_chat_history"));
-    setMessages([
-      {
-        id: Date.now().toString(),
-        text: `Hello ${getUserName()}! 👋 I'm your AI financial assistant.`,
-        sender: "ai",
-        timestamp: new Date(),
-      },
-    ]);
-    setConversationHistory([]);
-    setShowClearChatModal(false);
+  const confirmClearChat = async () => {
+    try {
+      const result = await aiService.clearHistory();
+      localStorage.removeItem(getStorageKey("ai_chat_history"));
+      setMessages([
+        {
+          id: Date.now().toString(),
+          text: `Hello ${getUserName()}! 👋 I'm your AI financial assistant.\n\n**Here's what I can help you with:**\n\n💰 **Spending Analysis** - View your spending patterns and trends\n📊 **Budget Tracking** - Check your budget status and get alerts\n📝 **Expense Management** - Add expenses\n💳 **Recent Transactions** - See your latest expenses`,
+          sender: "ai",
+          timestamp: new Date(),
+        },
+      ]);
+      setConversationHistory([]);
+      setShowClearChatModal(false);
+
+      if (result && result.message) {
+        toast.success(result.message);
+      }
+    } catch (error) {
+      const parsed = parseError(error);
+      toast.error(parsed.message || "Failed to clear conversation history.");
+    }
+  };
+
+  const formatMessageTime = (dateInput) => {
+    if (!dateInput) return "";
+    const date = new Date(dateInput);
+    const now = new Date();
+    const isToday =
+      date.getDate() === now.getDate() &&
+      date.getMonth() === now.getMonth() &&
+      date.getFullYear() === now.getFullYear();
+
+    const timeOptions = { hour: "numeric", minute: "2-digit", hour12: true };
+    if (isToday) {
+      return date.toLocaleTimeString("en-US", timeOptions);
+    }
+    const weekdayOptions = { weekday: "long", hour: "numeric", minute: "2-digit", hour12: true };
+    return date.toLocaleDateString("en-US", weekdayOptions).replace(/,/g, "");
+  };
+
+  const formatSeparatorTime = (dateInput) => {
+    if (!dateInput) return "";
+    const date = new Date(dateInput);
+    const now = new Date();
+
+    const isSameDay = (d1, d2) =>
+      d1.getDate() === d2.getDate() &&
+      d1.getMonth() === d2.getMonth() &&
+      d1.getFullYear() === d2.getFullYear();
+
+    const isYesterday = (d1, d2) => {
+      const yesterday = new Date(d2);
+      yesterday.setDate(d2.getDate() - 1);
+      return isSameDay(d1, yesterday);
+    };
+
+    const diffTime = Math.abs(now - date);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    const timeOptions = { hour: "numeric", minute: "2-digit", hour12: true };
+    const timeStr = date.toLocaleTimeString("en-US", timeOptions);
+
+    if (isSameDay(date, now)) {
+      return timeStr;
+    }
+    if (isYesterday(date, now)) {
+      return `Yesterday ${timeStr}`;
+    }
+    if (diffDays < 7) {
+      const weekdayOptions = { weekday: "short" };
+      const dayStr = date.toLocaleDateString("en-US", weekdayOptions);
+      return `${dayStr} ${timeStr}`;
+    }
+    const dateOptions = { month: "short", day: "numeric" };
+    return `${date.toLocaleDateString("en-US", dateOptions)} ${timeStr}`;
+  };
+
+  const shouldShowSeparator = (msg, prevMsg) => {
+    if (!prevMsg) return true;
+    const diff = new Date(msg.timestamp) - new Date(prevMsg.timestamp);
+    return diff > 15 * 60 * 1000; // 15 minutes gap
   };
 
   const formatText = (text) => {
@@ -147,23 +270,77 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
     const lines = cleanedText.split("\n");
 
     return lines.map((line, i) => {
-      if (line.trim().match(/^[\*\-]\s/)) {
-        const content = line.trim().substring(2);
+      if (line.trim().match(/^[\*\-\uD800-\uDBFF\uDC00-\uDFFF]/)) {
         return (
-          <div key={i} className="flex items-start ml-2 mb-1">
-            <span className="mr-2 mt-2 w-1.5 h-1.5 bg-on-surface-variant rounded-full flex-shrink-0"></span>
-            <span>{formatText(content)}</span>
+          <div key={i} className="flex items-start gap-2 mb-1 ml-1">
+            <span className="shrink-0 mt-1"></span>
+            <div>{formatText(line)}</div>
           </div>
         );
       }
       if (!line.trim()) return <div key={i} className="h-2"></div>;
       return (
-        <div key={i} className="mb-1">
+        <div key={i} className="mb-1 leading-relaxed">
           {formatText(line)}
         </div>
       );
     });
   };
+
+  const TransactionToast = ({ transactions }) => (
+    <div className="w-[280px] p-3 pr-6 rounded-2xl bg-surface dark:bg-slate-900 border border-emerald-500/30 backdrop-blur-xl shadow-2xl overflow-hidden relative group">
+      <div className="absolute top-0 right-0 p-1 opacity-10">
+        <CheckCircle2 className="h-12 w-12 text-emerald-500" />
+      </div>
+
+      <div className="flex items-center gap-2.5 mb-3 relative z-10">
+        <div className="p-1.5 rounded-xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 animate-bounce-subtle">
+          <CheckCircle2 className="h-4 w-4" />
+        </div>
+        <div>
+          <h4 className="text-[9px] font-bold text-emerald-600 dark:text-emerald-500 uppercase tracking-widest">
+            Success
+          </h4>
+          <p className="text-xs font-black text-on-surface dark:text-white">
+            {transactions.length} Transaction{transactions.length > 1 ? "s" : ""} Created
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-2 relative z-10 max-h-[240px] overflow-y-auto app-scrollbar pr-1">
+        {transactions.map((transaction, idx) => (
+          <div
+            key={transaction.id || idx}
+            className="bg-surface-container-low dark:bg-slate-800/50 p-2.5 rounded-xl border border-outline-variant/30 dark:border-white/5"
+          >
+            <div className="flex items-center justify-between text-[10px] mb-1.5">
+              <div className="flex items-center gap-1.5 text-on-surface-variant dark:text-slate-400">
+                <Tag className="h-3 w-3" />
+                <span className="font-bold text-on-surface dark:text-white truncate max-w-[80px]">
+                  {transaction.category?.name || "Uncategorized"}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-on-surface-variant dark:text-slate-400">
+                <Calendar className="h-3 w-3" />
+                <span className="font-medium text-on-surface dark:text-white">
+                  {new Date(transaction.transaction_date).toLocaleDateString("en-GB")}
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-1.5 border-t border-outline-variant/30 dark:border-white/10 flex items-center justify-between">
+              <span className="text-[9px] font-medium text-on-surface-variant dark:text-slate-400 uppercase tracking-wider">
+                Amount
+              </span>
+              <span className="text-base font-black text-emerald-600 dark:text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.1)]">
+                {formatCurrency(transaction.amount)}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 
   const handleSendMessage = async (query = null) => {
     const textToSend = query || message;
@@ -179,12 +356,9 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
     setMessages((prev) => [...prev, userMessage]);
     setMessage("");
     setIsTyping(true);
+    setTimeout(() => scrollToBottom("smooth"), 100);
 
     try {
-      // 🕒 SIMULATION DELAY (Remove this line when you want to call API immediately)
-      // This allows you to see the 3-dots typing animation for 2 seconds
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-
       const response = await aiService.chat(textToSend, conversationHistory);
 
       if (response.history) {
@@ -193,20 +367,39 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
 
       const aiResponse = {
         id: (Date.now() + 2).toString(),
-        text: response.text || response.message,
+        text: response.message || response.text,
         sender: "ai",
         timestamp: new Date(),
         chartData: response.chartData,
       };
 
       setMessages((prev) => [...prev, aiResponse]);
+      setTimeout(() => scrollToBottom("smooth"), 100);
+
+      // Show Toast Notification for created transactions
+      if (response.created_transactions && response.created_transactions.length > 0) {
+        toast(<TransactionToast transactions={response.created_transactions} />, {
+          position: "top-center",
+          autoClose: 6000,
+          hideProgressBar: true,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          progress: undefined,
+          className: "!bg-transparent !shadow-none !border-none !p-0 min-w-fit mt-4",
+          bodyClassName: "!p-0 !m-0",
+        });
+
+        // Trigger global event so other components can refresh their data
+        window.dispatchEvent(new CustomEvent("transactions-updated"));
+      }
     } catch (error) {
       console.error("Error:", error);
       setMessages((prev) => [
         ...prev,
         {
           id: Date.now().toString(),
-          text: "Sorry, I encountered an error. Please try again later.",
+          text: `Error: ${parseError(error, "Sorry, I encountered an error. Please try again later.")}`,
           sender: "ai",
           timestamp: new Date(),
         },
@@ -290,39 +483,76 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 app-scrollbar bg-surface/40 dark:bg-slate-950/20 backdrop-blur-md">
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`flex items-start gap-3 message-in ${msg.sender === "user" ? "flex-row-reverse" : ""}`}
-          >
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-lg ${
-                msg.sender === "ai"
-                  ? "ai-gradient text-white ring-2 ring-white/10"
-                  : "bg-primary text-white"
-              }`}
-            >
-              {msg.sender === "ai" ? (
-                <Sparkles className="h-4 w-4" />
-              ) : (
-                <span className="text-[10px] font-bold">{getUserName()[0]}</span>
-              )}
-            </div>
-            <div className="flex flex-col gap-2 max-w-[80%]">
-              <div
-                className={`rounded-2xl px-4 py-2.5 text-sm transition-all duration-300 ${
-                  msg.sender === "user"
-                    ? "bg-white dark:bg-slate-800 text-black dark:text-white rounded-tr-none border border-slate-200 dark:border-white/10 shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1),0_4px_6px_-2px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_25px_-5px_rgba(0,0,0,0.4),0_10px_10px_-5px_rgba(0,0,0,0.3)]"
-                    : "ai-gradient text-white rounded-tl-none shadow-[0_4px_20px_rgba(59,130,246,0.3)] dark:shadow-[0_0_25px_rgba(16,185,129,0.25)] border border-white/10"
-                }`}
-              >
-                {formatMessage(msg.text)}
-              </div>
-              {msg.chartData && <ChatChart chartData={msg.chartData} />}
-            </div>
+      <div
+        ref={scrollContainerRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto p-4 space-y-4 app-scrollbar bg-surface/40 dark:bg-slate-950/20 backdrop-blur-md"
+      >
+        {isLoadingMore && (
+          <div className="flex justify-center py-2">
+            <Loader2 className="h-5 w-5 text-emerald-500 animate-spin" />
           </div>
-        ))}
+        )}
+
+        {messages.map((msg, index) => {
+          const prevMsg = index > 0 ? messages[index - 1] : null;
+          const showSeparator = shouldShowSeparator(msg, prevMsg);
+
+          return (
+            <Fragment key={msg.id}>
+              {showSeparator && (
+                <div className="flex justify-center my-4">
+                  <span className="text-[10px] md:text-[11px] font-semibold text-slate-500 dark:text-white/90 tracking-wide">
+                    {formatSeparatorTime(msg.timestamp)}
+                  </span>
+                </div>
+              )}
+              <div
+                className={`flex items-end gap-3 message-in group ${msg.sender === "user" ? "flex-row-reverse" : ""}`}
+              >
+                <div
+                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-lg ${
+                    msg.sender === "ai"
+                      ? "ai-gradient text-white ring-2 ring-white/10"
+                      : "bg-primary text-white"
+                  }`}
+                >
+                  {msg.sender === "ai" ? (
+                    <Sparkles className="h-4 w-4" />
+                  ) : (
+                    <span className="text-[10px] font-bold">{getUserName()[0]}</span>
+                  )}
+                </div>
+
+                <div
+                  className={`flex items-center gap-2 max-w-[80%] ${msg.sender === "user" ? "flex-row-reverse" : ""}`}
+                >
+                  <div className="flex flex-col gap-2">
+                    <div
+                      className={`rounded-2xl px-4 py-2.5 text-sm transition-all duration-300 ${
+                        msg.sender === "user"
+                          ? "bg-white dark:bg-slate-800 text-black dark:text-white rounded-tr-none border border-slate-200 dark:border-white/10 shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1),0_4px_6px_-2px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_25px_-5px_rgba(0,0,0,0.4),0_10px_10px_-5px_rgba(0,0,0,0.3)]"
+                          : "ai-gradient text-white rounded-tl-none shadow-[0_4px_20px_rgba(59,130,246,0.3)] dark:shadow-[0_0_25px_rgba(16,185,129,0.25)] border border-white/10"
+                      }`}
+                    >
+                      {formatMessage(msg.text)}
+                    </div>
+                    {msg.chartData && <ChatChart chartData={msg.chartData} />}
+                  </div>
+
+                  <span
+                    className={`text-[10px] font-medium text-slate-400 dark:text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap mb-2 ${
+                      msg.sender === "user" ? "mr-1" : "ml-1"
+                    }`}
+                  >
+                    {formatMessageTime(msg.timestamp)}
+                  </span>
+                </div>
+              </div>
+            </Fragment>
+          );
+        })}
+
         {isTyping && (
           <div className="flex items-start gap-3 message-in">
             <div className="w-8 h-8 rounded-full ai-gradient flex items-center justify-center text-white shrink-0 shadow-lg ring-2 ring-white/10">

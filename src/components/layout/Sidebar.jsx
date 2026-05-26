@@ -8,7 +8,7 @@ const navItems = [
   { label: "Transactions", icon: "receipt_long", to: "/transactions" },
   { label: "Budgets", icon: "account_balance_wallet", to: "/budget" },
   { label: "Categories", icon: "category", to: "/categories" },
-  { label: "Analytics", icon: "insights", to: "/reports" },
+  // { label: "Analytics", icon: "insights", to: "/reports" },
   { label: "Goals", icon: "ads_click", to: "/goals" },
 ];
 

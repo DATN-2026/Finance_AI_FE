@@ -86,6 +86,18 @@ const Transactions = () => {
     fetchTransactions();
   }, [fetchTransactions]);
 
+  // Listen for global transaction updates (e.g., from AI Assistant)
+  useEffect(() => {
+    const handleTransactionsUpdated = () => {
+      fetchTransactions();
+    };
+
+    window.addEventListener("transactions-updated", handleTransactionsUpdated);
+    return () => {
+      window.removeEventListener("transactions-updated", handleTransactionsUpdated);
+    };
+  }, [fetchTransactions]);
+
   const handleReset = () => {
     setTypeFilter("");
     setCategoryIdFilter("");
