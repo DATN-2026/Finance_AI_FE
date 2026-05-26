@@ -2,7 +2,10 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 import authService from "../../services/authService";
+import userService from "../../services/userService";
 import { showConfirm } from "../../utils/confirm";
+import { parseError } from "../../utils/error";
+import { showToast } from "../../utils/toast";
 
 /* ── Inline SVG icons ────────────────────────────────────────────────── */
 const IcoSun = () => (
@@ -108,6 +111,7 @@ const IcoLogout = () => (
   </svg>
 );
 
+
 /* ── Section header ──────────────────────────────────────────────────── */
 const SectionHeader = ({ title, subtitle }) => (
   <div className="mb-6">
@@ -151,6 +155,12 @@ const Settings = () => {
   const [user, setUser] = useState(null);
   const [formData, setFormData] = useState({ name: "", email: "" });
 
+  // Password state
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({ newPassword: "", confirmPassword: "" });
+  const [passSaveStatus, setPassSaveStatus] = useState("idle");
+  const [passError, setPassError] = useState("");
+
   useEffect(() => {
     let isMounted = true;
     const fetchUser = async () => {
@@ -170,9 +180,53 @@ const Settings = () => {
     };
   }, []);
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2200);
+  const handleSave = async () => {
+    if (!user) return;
+    try {
+      await userService.updateUser(user.id, {
+        name: formData.name,
+        email: formData.email
+      });
+      setUser((prev) => ({ ...prev, name: formData.name, email: formData.email }));
+      setSaved(true);
+      showToast.success("Profile updated successfully");
+      setTimeout(() => setSaved(false), 2200);
+    } catch (error) {
+      console.error("Failed to update user details:", error);
+      showToast.error(parseError(error, "Failed to update profile"));
+    }
+  };
+
+  const handlePasswordSave = async () => {
+    setPassError("");
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPassError("Passwords do not match");
+      return;
+    }
+    if (passwordForm.newPassword.length < 6) {
+      setPassError("Password must be at least 6 characters");
+      return;
+    }
+    
+    setPassSaveStatus("saving");
+    try {
+      await userService.updateUser(user.id, {
+        password: passwordForm.newPassword,
+      });
+      setPassSaveStatus("saved");
+      showToast.success("Password changed successfully");
+      setTimeout(() => {
+        setIsChangingPassword(false);
+        setPasswordForm({ newPassword: "", confirmPassword: "" });
+        setPassSaveStatus("idle");
+      }, 1500);
+    } catch (error) {
+      console.error("Failed to update password:", error);
+      const errorMsg = parseError(error, "Failed to update password");
+      showToast.error(errorMsg);
+      setPassError(errorMsg);
+      setPassSaveStatus("error");
+    }
   };
 
   const handleLogout = () => {
@@ -311,19 +365,92 @@ const Settings = () => {
         <SectionHeader title="Security & Account" subtitle="Manage your access and session" />
 
         <div className="space-y-4">
-          <div className="flex items-center justify-between rounded-xl border border-outline-variant/10 bg-surface-container-low p-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <IcoKey />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-on-surface">Change Password</p>
-                <p className="text-xs text-on-surface-variant">Secure your account</p>
+          <div className={`overflow-hidden rounded-xl border transition-colors ${isChangingPassword ? "border-primary/30 bg-surface-container-lowest shadow-sm" : "border-outline-variant/10 bg-surface-container-low"}`}>
+            <div className="flex items-center justify-between p-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <IcoKey />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-on-surface">Change Password</p>
+                  <p className="text-xs text-on-surface-variant">Secure your account</p>
+                </div>
               </div>
+              {!isChangingPassword && (
+                <button 
+                  onClick={() => setIsChangingPassword(true)}
+                  className="rounded-lg bg-surface-container-high px-4 py-2 text-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-highest"
+                >
+                  Update
+                </button>
+              )}
             </div>
-            <button className="rounded-lg bg-surface-container-high px-4 py-2 text-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-highest">
-              Update
-            </button>
+            
+            {/* Expanded section */}
+            {isChangingPassword && (
+              <div className="border-t border-outline-variant/10 bg-surface-container-lowest p-5">
+                <div className="space-y-4">
+                  <div className="relative">
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                      New Password
+                    </label>
+                    <input
+                      type="password"
+                      value={passwordForm.newPassword}
+                      onChange={(e) => {
+                        setPasswordForm({ ...passwordForm, newPassword: e.target.value });
+                        setPassError("");
+                      }}
+                      className="w-full rounded-xl border-2 border-transparent bg-surface-container-low px-4 py-3 text-sm text-on-surface outline-none transition-all duration-150 focus:border-primary/40"
+                      placeholder="••••••••"
+                    />
+                  </div>
+                  
+                  <div className="relative">
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                      Confirm New Password
+                    </label>
+                    <input
+                      type="password"
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) => {
+                        setPasswordForm({ ...passwordForm, confirmPassword: e.target.value });
+                        setPassError("");
+                      }}
+                      className="w-full rounded-xl border-2 border-transparent bg-surface-container-low px-4 py-3 text-sm text-on-surface outline-none transition-all duration-150 focus:border-primary/40"
+                      placeholder="••••••••"
+                    />
+                  </div>
+
+                  {passError && (
+                    <p className="text-xs font-medium text-red-500">{passError}</p>
+                  )}
+
+                  <div className="flex items-center justify-end gap-3 pt-2">
+                    <button 
+                      onClick={() => {
+                        setIsChangingPassword(false);
+                        setPasswordForm({ newPassword: "", confirmPassword: "" });
+                        setPassError("");
+                      }}
+                      className="rounded-xl px-4 py-2 text-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-high"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handlePasswordSave}
+                      disabled={passSaveStatus === "saving" || passSaveStatus === "saved"}
+                      className="flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold text-white transition-all disabled:opacity-70"
+                      style={{
+                        background: passSaveStatus === "saved" ? "#22c55e" : "linear-gradient(135deg,#0058be,#4080f0)"
+                      }}
+                    >
+                      {passSaveStatus === "saving" ? "Saving..." : passSaveStatus === "saved" ? <><IcoCheck /> Saved!</> : "Save Password"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between rounded-xl border border-red-500/10 bg-red-500/5 p-4 transition-colors hover:bg-red-500/10">

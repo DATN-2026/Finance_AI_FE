@@ -71,3 +71,14 @@ export function convertCurrency(
 
   return convertedAmount;
 }
+
+/**
+ * Simple formatter for currency display
+ * @param {number|string} amount - Amount to format
+ * @param {string} code - Currency code (default: VND)
+ * @returns {string} Formatted currency string
+ */
+export function formatCurrency(amount, code = 'VND') {
+  const formatter = getCurrencyFormatter(code);
+  return formatter(Number(amount));
+}
