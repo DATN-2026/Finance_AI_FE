@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
+import SelectDropdown from "../../components/common/SelectDropdown";
 import transactionService from "../../services/transactionService";
 import categoryService from "../../services/categoryService";
 import { showToast } from "../../utils/toast";
@@ -192,49 +193,41 @@ const Transactions = () => {
           <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-on-surface-variant">
             Type
           </label>
-          <div className="relative">
-            <select
-              className="w-full appearance-none rounded-lg border border-outline-variant/60 bg-surface-container-lowest px-4 py-2.5 pr-10 text-sm text-on-surface focus:border-primary focus:outline-none"
-              onChange={(event) => {
-                setTypeFilter(event.target.value);
-                setPagination((prev) => ({ ...prev, currentPage: 1 }));
-              }}
-              value={typeFilter}
-            >
-              <option value="">All Types</option>
-              <option value="income">Income</option>
-              <option value="expense">Expense</option>
-            </select>
-            <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-              expand_more
-            </span>
-          </div>
+          <SelectDropdown
+            className="h-11 rounded-lg border-outline-variant/60 bg-surface-container-lowest px-4 text-sm"
+            name="type-filter"
+            onChange={(nextValue) => {
+              setTypeFilter(nextValue);
+              setPagination((prev) => ({ ...prev, currentPage: 1 }));
+            }}
+            options={[
+              { label: "All Types", value: "" },
+              { label: "Income", value: "income" },
+              { label: "Expense", value: "expense" },
+            ]}
+            placeholder="Type"
+            value={typeFilter}
+          />
         </div>
 
         <div className="md:col-span-2">
           <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-on-surface-variant">
             Category
           </label>
-          <div className="relative">
-            <select
-              className="w-full appearance-none rounded-lg border border-outline-variant/60 bg-surface-container-lowest px-4 py-2.5 pr-10 text-sm text-on-surface focus:border-primary focus:outline-none"
-              onChange={(event) => {
-                setCategoryIdFilter(event.target.value);
-                setPagination((prev) => ({ ...prev, currentPage: 1 }));
-              }}
-              value={categoryIdFilter}
-            >
-              <option value="">All Categories</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-            <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-              expand_more
-            </span>
-          </div>
+          <SelectDropdown
+            className="h-11 rounded-lg border-outline-variant/60 bg-surface-container-lowest px-4 text-sm"
+            name="category-filter"
+            onChange={(nextValue) => {
+              setCategoryIdFilter(nextValue);
+              setPagination((prev) => ({ ...prev, currentPage: 1 }));
+            }}
+            options={[
+              { label: "All Categories", value: "" },
+              ...categories.map((cat) => ({ label: cat.name, value: String(cat.id) })),
+            ]}
+            placeholder="Category"
+            value={categoryIdFilter}
+          />
         </div>
 
         <div className="md:col-span-3">
@@ -249,6 +242,7 @@ const Transactions = () => {
                 setPagination((prev) => ({ ...prev, currentPage: 1 }));
               }}
               type="date"
+              lang="en"
               value={startDate}
             />
           </div>
@@ -266,6 +260,7 @@ const Transactions = () => {
                 setPagination((prev) => ({ ...prev, currentPage: 1 }));
               }}
               type="date"
+              lang="en"
               value={endDate}
             />
           </div>

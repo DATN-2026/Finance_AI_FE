@@ -1,11 +1,16 @@
 // File: src/routes/AppRoutes.jsx
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import AdminLayout from "../components/admin/layout/AdminLayout";
 import MainLayout from "../components/layout/MainLayout";
 import ProtectedRoute from "../components/auth/ProtectedRoute";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
+import AdminAiMonitoring from "../pages/admin/AdminAiMonitoring";
+import AdminCategories from "../pages/admin/AdminCategories";
+import AdminDashboard from "../pages/admin/AdminDashboard";
+import AdminUsers from "../pages/admin/AdminUsers";
 import Budget from "../pages/user/Budget";
 import Categories from "../pages/user/Categories";
 import CreateBudget from "../pages/user/CreateBudget";
@@ -73,6 +78,16 @@ const AppRoutes = () => {
           <Route element={<Reports />} path="reports" />
           <Route element={<Goals />} path="goals" />
           <Route element={<Settings />} path="settings" />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute requireAdmin />}>
+        <Route element={<AdminLayout />} path="/admin">
+          <Route element={<Navigate replace to="/admin/dashboard" />} index />
+          <Route element={<AdminDashboard />} path="dashboard" />
+          <Route element={<AdminUsers />} path="users" />
+          <Route element={<AdminCategories />} path="categories" />
+          <Route element={<AdminAiMonitoring />} path="ai-monitoring" />
         </Route>
       </Route>
     </Routes>

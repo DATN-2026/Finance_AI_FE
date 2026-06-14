@@ -18,6 +18,9 @@ const authService = {
 
       // Update cache on login
       userCache = user;
+      
+      // Notify app of auth state change
+      window.dispatchEvent(new Event("auth-change"));
 
       return response.data.result;
     } else {

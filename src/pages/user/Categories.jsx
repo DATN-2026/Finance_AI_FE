@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
+import SelectDropdown from "../../components/common/SelectDropdown";
 import categoryService from "../../services/categoryService";
 import { showDeleteConfirm } from "../../utils/confirm";
 import { parseError } from "../../utils/error";
@@ -26,6 +27,7 @@ const iconPool = [
   "flight",
   "school",
   "card_giftcard",
+  "family_restroom",
 ];
 
 const colorOptions = [
@@ -284,8 +286,9 @@ const Categories = () => {
       onConfirm: async () => {
         try {
           await categoryService.deleteCategory(category.id);
-          setCategories((prev) => prev.filter((c) => c.id !== category.id));
           showToast.success("Category deleted successfully");
+          // Refetch to get correct grid layout and total from API
+          await fetchCategories();
         } catch (error) {
           showToast.error(parseError(error, "Failed to delete category"));
         }
@@ -310,16 +313,19 @@ const Categories = () => {
       setLoading(true);
       if (modalMode === "edit" && formState.id) {
         const updated = await categoryService.updateCategory(formState.id, payload);
+        // Optimistic update for edit — grid layout unchanged
         setCategories((prev) =>
           prev.map((category) => (category.id === formState.id ? updated : category)),
         );
         showToast.success("Category updated successfully");
+        closeModal();
       } else {
-        const created = await categoryService.createCategory(payload);
-        setCategories((prev) => [created, ...prev]);
+        await categoryService.createCategory(payload);
         showToast.success("Category created successfully");
+        closeModal();
+        // Refetch to get accurate total and proper grid layout from API
+        await fetchCategories();
       }
-      closeModal();
     } catch (error) {
       showToast.error(parseError(error, "Failed to save category"));
     } finally {
@@ -558,14 +564,17 @@ const Categories = () => {
                         <label className="px-1 text-xs font-bold uppercase tracking-widest text-on-surface-variant">
                           Type
                         </label>
-                        <select
-                          className="w-full appearance-none rounded-xl border border-transparent bg-surface-container-low px-6 py-4 font-medium text-on-surface transition-all focus:border-primary focus:ring-4 focus:ring-primary/10 dark:bg-white/5 dark:focus:bg-white/10"
-                          onChange={(event) => handleInputChange("type", event.target.value)}
+                        <SelectDropdown
+                          name="categoryType"
                           value={formState.type}
-                        >
-                          <option value="expense">Expense</option>
-                          <option value="income">Income</option>
-                        </select>
+                          onChange={(value) => handleInputChange("type", value)}
+                          options={[
+                            { label: "Expense", value: "expense" },
+                            { label: "Income", value: "income" }
+                          ]}
+                          className="rounded-xl border border-transparent bg-surface-container-low px-6 py-4 font-medium text-on-surface transition-all focus:border-primary focus:ring-4 focus:ring-primary/10 dark:bg-white/5 dark:focus:bg-white/10"
+                          useDefaultButtonStyles={false}
+                        />
                       </div>
                       <div className="space-y-2">
                         <label className="px-1 text-xs font-bold uppercase tracking-widest text-on-surface-variant">

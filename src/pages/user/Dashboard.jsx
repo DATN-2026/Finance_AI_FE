@@ -17,6 +17,7 @@ import {
   YAxis,
 } from "recharts";
 import Card from "../../components/common/Card";
+import FinancialHealthScore from "../../components/dashboard/FinancialHealthScore";
 import dashboardService from "../../services/dashboardService";
 import { showToast } from "../../utils/toast";
 
@@ -218,6 +219,7 @@ const Dashboard = () => {
     categories: [],
   });
   const [budgets, setBudgets] = useState([]);
+  const [healthScore, setHealthScore] = useState(null);
 
   useEffect(() => {
     // Delay chart initialization to wait for route transition animations to finish
@@ -228,7 +230,7 @@ const Dashboard = () => {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [summaryData, balanceData, cashflowData, txData, spendingData, budgetData] =
+      const [summaryData, balanceData, cashflowData, txData, spendingData, budgetData, healthData] =
         await Promise.all([
           dashboardService.getSummary(selectedMonth, selectedYear),
           dashboardService.getBalance(selectedMonth, selectedYear),
@@ -236,6 +238,7 @@ const Dashboard = () => {
           dashboardService.getRecentTransactions(selectedMonth, selectedYear),
           dashboardService.getSpendingByCategory(selectedMonth, selectedYear),
           dashboardService.getBudgets(selectedMonth, selectedYear, 3),
+          dashboardService.getFinancialHealthScore(selectedMonth, selectedYear),
         ]);
 
       setSummary(summaryData);
@@ -255,6 +258,7 @@ const Dashboard = () => {
       setRecentTx(txData);
       setSpendingCategories(spendingData);
       setBudgets(budgetData.items);
+      setHealthScore(healthData);
     } catch (error) {
       showToast.error("Failed to fetch dashboard data");
       console.error(error);
@@ -499,18 +503,7 @@ const Dashboard = () => {
         </Card>
 
         <Card className="min-w-0 rounded-2xl border border-surface-container-high/50 p-5 xl:col-span-4 xl:row-span-2">
-          <h2 className={`${sectionTitleClass} flex items-center gap-2`}>
-            <span className="material-symbols-outlined text-base text-violet-500">
-              auto_awesome
-            </span>
-            AI Insights
-          </h2>
-          <div className="mt-4 space-y-3">
-            <div className="flex flex-col items-center justify-center py-12 text-center text-on-surface-variant">
-              <span className="material-symbols-outlined text-4xl mb-2 opacity-20">smart_toy</span>
-              <p className="text-sm font-medium">AI Insights are being analyzed...</p>
-            </div>
-          </div>
+          <FinancialHealthScore data={healthScore} loading={loading} />
         </Card>
 
         <Card className="min-w-0 rounded-2xl border border-surface-container-high/50 p-5 xl:col-span-4 flex flex-col">

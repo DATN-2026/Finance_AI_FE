@@ -43,7 +43,7 @@ const CreateBudget = () => {
   useEffect(() => {
     const initData = async () => {
       try {
-        const catData = await categoryService.getAllCategories();
+        const catData = await categoryService.getAllCategories("expense");
         setCategories(catData.items);
 
         if (isUpdate) {
@@ -66,17 +66,23 @@ const CreateBudget = () => {
     initData();
   }, [id, isUpdate]);
 
-  const visibleCategories = useMemo(() => {
-    if (isExpanded || !categories.length) return categories;
+  const { initialCategories, extraCategories } = useMemo(() => {
+    if (!categories.length) return { initialCategories: [], extraCategories: [] };
     
-    const slice = categories.slice(0, 6);
+    let sorted = categories;
     // If updating and selected category isn't in first 6, ensure it's visible
-    if (isUpdate && selectedCategoryId && !slice.find(c => c.id === selectedCategoryId)) {
+    if (isUpdate && selectedCategoryId && !categories.slice(0, 6).find(c => c.id === selectedCategoryId)) {
       const selected = categories.find(c => c.id === selectedCategoryId);
-      if (selected) return [selected, ...categories.filter(c => c.id !== selectedCategoryId).slice(0, 5)];
+      if (selected) {
+        sorted = [selected, ...categories.filter(c => c.id !== selectedCategoryId)];
+      }
     }
-    return slice;
-  }, [isExpanded, categories, isUpdate, selectedCategoryId]);
+    
+    return {
+      initialCategories: sorted.slice(0, 6),
+      extraCategories: sorted.slice(6)
+    };
+  }, [categories, isUpdate, selectedCategoryId]);
 
   const selectedCategory = useMemo(() => {
     return categories.find((c) => c.id === selectedCategoryId);
@@ -129,6 +135,52 @@ const CreateBudget = () => {
       </div>
     );
   }
+
+  // Helper function to render category button
+  const renderCategory = (cat) => {
+    const isSelected = selectedCategoryId === cat.id;
+    const isDisabled = isUpdate && !isSelected;
+
+    return (
+      <button
+        key={cat.id}
+        onClick={() => !isDisabled && setSelectedCategoryId(cat.id)}
+        className={`group relative flex items-center gap-4 rounded-xl border-2 p-4 transition-all duration-300 ${
+          isSelected
+            ? "border-primary bg-primary/[0.04] shadow-md shadow-primary/5"
+            : "border-transparent bg-surface-container-low hover:border-outline-variant/40 hover:bg-surface-container-high"
+        } ${isDisabled ? "opacity-30 cursor-not-allowed grayscale" : ""}`}
+      >
+        <div
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110"
+          style={{ backgroundColor: `${cat.color}15`, color: cat.color }}
+        >
+          <span
+            className={`material-symbols-outlined text-2xl ${isSelected ? "font-fill" : ""}`}
+          >
+            {cat.icon}
+          </span>
+        </div>
+        <div className="text-left">
+          <p
+            className={`text-sm font-bold ${isSelected ? "text-primary" : "text-on-surface"}`}
+          >
+            {cat.name}
+          </p>
+          <p
+            className={`text-[10px] font-medium ${isSelected ? "text-primary opacity-80" : "text-on-surface-variant"}`}
+          >
+            {isSelected ? "Selected" : "Select Category"}
+          </p>
+        </div>
+        {isSelected && (
+          <div className="absolute right-2 top-2 font-fill text-primary">
+            <span className="material-symbols-outlined text-[16px]">check_circle</span>
+          </div>
+        )}
+      </button>
+    );
+  };
 
   return (
     <div className="mx-auto w-full space-y-8 pb-32 pt-6">
@@ -230,64 +282,47 @@ const CreateBudget = () => {
                     : "Select the area of finance this budget controls."}
                 </p>
               </div>
-              {!isUpdate && (
+              {!isUpdate && extraCategories.length > 0 && (
                 <button
                   onClick={() => setIsExpanded(!isExpanded)}
-                  className="flex items-center gap-2 rounded-full border border-outline-variant/40 px-5 py-2 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high transition-colors"
+                  className={`relative overflow-hidden rounded-full border border-outline-variant/40 text-xs font-bold text-on-surface-variant transition-all duration-500 hover:bg-surface-container-high h-9 ${
+                    isExpanded ? "w-[95px]" : "w-[155px]"
+                  }`}
                 >
-                  {isExpanded ? "Fewer" : "More Categories"}
-                  <span className="material-symbols-outlined text-[18px]">
-                    {isExpanded ? "collapse_all" : "expand_all"}
-                  </span>
+                  <div
+                    className={`absolute inset-0 flex w-full items-center justify-center gap-1.5 transition-all duration-500 ease-in-out ${
+                      isExpanded ? "opacity-0 -translate-y-full" : "opacity-100 translate-y-0"
+                    }`}
+                  >
+                    <span className="whitespace-nowrap">More Categories</span>
+                    <span className="material-symbols-outlined text-[18px]">expand_all</span>
+                  </div>
+                  <div
+                    className={`absolute inset-0 flex w-full items-center justify-center gap-1.5 transition-all duration-500 ease-in-out ${
+                      isExpanded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-full"
+                    }`}
+                  >
+                    <span className="whitespace-nowrap">Fewer</span>
+                    <span className="material-symbols-outlined text-[18px]">collapse_all</span>
+                  </div>
                 </button>
               )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleCategories.map((cat) => {
-                const isSelected = selectedCategoryId === cat.id;
-                const isDisabled = isUpdate && !isSelected;
+              {initialCategories.map(renderCategory)}
+            </div>
 
-                return (
-                  <button
-                    key={cat.id}
-                    onClick={() => !isDisabled && setSelectedCategoryId(cat.id)}
-                    className={`group relative flex items-center gap-4 rounded-xl border-2 p-4 transition-all duration-300 ${
-                      isSelected
-                        ? "border-primary bg-primary/[0.04] shadow-md shadow-primary/5"
-                        : "border-transparent bg-surface-container-low hover:border-outline-variant/40 hover:bg-surface-container-high"
-                    } ${isDisabled ? "opacity-30 cursor-not-allowed grayscale" : ""}`}
-                  >
-                    <div
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110"
-                      style={{ backgroundColor: `${cat.color}15`, color: cat.color }}
-                    >
-                      <span
-                        className={`material-symbols-outlined text-2xl ${isSelected ? "font-fill" : ""}`}
-                      >
-                        {cat.icon}
-                      </span>
-                    </div>
-                    <div className="text-left">
-                      <p
-                        className={`text-sm font-bold ${isSelected ? "text-primary" : "text-on-surface"}`}
-                      >
-                        {cat.name}
-                      </p>
-                      <p
-                        className={`text-[10px] font-medium ${isSelected ? "text-primary opacity-80" : "text-on-surface-variant"}`}
-                      >
-                        {isSelected ? "Selected" : "Select Category"}
-                      </p>
-                    </div>
-                    {isSelected && (
-                      <div className="absolute right-2 top-2 font-fill text-primary">
-                        <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
+            {/* Animated Extra Categories */}
+            <div 
+              className="grid transition-[grid-template-rows] duration-500 ease-in-out"
+              style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
+            >
+              <div className="overflow-hidden">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 pt-4">
+                  {extraCategories.map(renderCategory)}
+                </div>
+              </div>
             </div>
           </div>
 
