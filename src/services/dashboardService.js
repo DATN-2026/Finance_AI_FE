@@ -31,6 +31,11 @@ const dashboardService = {
     const response = await api.get("/budgets/", { params: { month, year, limit } });
     return response.data.result;
   },
+
+  getFinancialHealthScore: async (month, year) => {
+    const response = await api.get("/financial-health-score/", { params: { month, year } });
+    return response.data.result;
+  },
 };
 
 export default dashboardService;

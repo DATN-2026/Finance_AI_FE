@@ -1,14 +1,22 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import authService from "../../services/authService";
 import { parseError } from "../../utils/error";
 import { showToast } from "../../utils/toast";
+import { useTheme } from "../../context/ThemeContext";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { setForcedTheme } = useTheme();
+
+  useEffect(() => {
+    // Force light mode on this page, ignoring global user settings
+    setForcedTheme("light");
+    return () => setForcedTheme(null);
+  }, [setForcedTheme]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -21,9 +29,11 @@ const Login = () => {
 
     setLoading(true);
     try {
-      await authService.login(email, password);
+      const result = await authService.login(email, password);
       showToast.success("Login successfully!");
-      navigate("/dashboard"); // Redirect to dashboard or home
+      
+      const isAdmin = result.user?.role === "admin";
+      navigate(isAdmin ? "/admin/dashboard" : "/dashboard");
     } catch (error) {
       showToast.error(parseError(error, "Login failed. Please try again."));
     } finally {

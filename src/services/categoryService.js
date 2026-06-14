@@ -20,8 +20,10 @@ const categoryService = {
   /**
    * Fetch all categories (no pagination)
    */
-  getAllCategories: async () => {
-    const response = await api.get("/categories/", { params: { limit: 50 } });
+  getAllCategories: async (type = null) => {
+    const params = { limit: 50 };
+    if (type) params.type = type;
+    const response = await api.get("/categories/", { params });
     if (response.data.code === 1000) {
       return formatCategoryList(response.data);
     }

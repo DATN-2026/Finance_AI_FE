@@ -59,9 +59,27 @@
     }
   }
 
+  @keyframes admin-route-enter {
+    from {
+      opacity: 0;
+      filter: blur(4px);
+      transform: translateY(14px) scale(0.995);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+      transform: translateY(0) scale(1);
+    }
+  }
+
   @keyframes bounce-subtle {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-3px); }
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-3px);
+    }
   }
 
   .ai-popup-enter {
@@ -74,12 +92,39 @@
     animation: message-in 0.3s ease-out forwards;
   }
 
+  .admin-route-enter {
+    animation: admin-route-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    will-change: filter, opacity, transform;
+  }
+
+  /* ── Financial Health Score gauge ── */
+  @keyframes gauge-fill {
+    from {
+      stroke-dashoffset: 408.41;
+    }
+  }
+
+  .gauge-fill-anim {
+    animation: gauge-fill 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .gauge-svg {
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.08));
+  }
+
+  .dark .gauge-svg {
+    filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.3));
+  }
+
   .animate-bounce-subtle {
     animation: bounce-subtle 2s infinite ease-in-out;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .route-soft-enter, .ai-popup-enter, .message-in {
+    .route-soft-enter,
+    .ai-popup-enter,
+    .message-in,
+    .admin-route-enter {
       animation: none;
     }
   }
@@ -397,7 +442,7 @@
     color: white !important;
     opacity: 0.7;
   }
-  
+
   .dark .Toastify__close-button:hover {
     opacity: 1;
   }
@@ -475,13 +520,19 @@
 
   /* Premium UI Enhancements */
   @keyframes slide-in-right {
-    from { transform: translateX(20px); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
+    from {
+      transform: translateX(20px);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
   }
   .animate-slide-in-right {
     animation: slide-in-right 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
-  
+
   .liquid-button {
     position: relative;
     overflow: hidden;
@@ -489,5 +540,38 @@
   }
   .liquid-button:active {
     transform: scale(0.95);
+  }
+
+  /* Admin Action Menu animation */
+  @keyframes adminMenuIn {
+    from {
+      opacity: 0;
+      transform: scale(0.92) translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  /* Global Scrollbar Customization */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    transition: background 0.2s ease;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
   }
 }

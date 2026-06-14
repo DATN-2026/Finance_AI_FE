@@ -387,70 +387,76 @@ const Settings = () => {
             </div>
             
             {/* Expanded section */}
-            {isChangingPassword && (
-              <div className="border-t border-outline-variant/10 bg-surface-container-lowest p-5">
-                <div className="space-y-4">
-                  <div className="relative">
-                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-                      New Password
-                    </label>
-                    <input
-                      type="password"
-                      value={passwordForm.newPassword}
-                      onChange={(e) => {
-                        setPasswordForm({ ...passwordForm, newPassword: e.target.value });
-                        setPassError("");
-                      }}
-                      className="w-full rounded-xl border-2 border-transparent bg-surface-container-low px-4 py-3 text-sm text-on-surface outline-none transition-all duration-150 focus:border-primary/40"
-                      placeholder="••••••••"
-                    />
-                  </div>
-                  
-                  <div className="relative">
-                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-                      Confirm New Password
-                    </label>
-                    <input
-                      type="password"
-                      value={passwordForm.confirmPassword}
-                      onChange={(e) => {
-                        setPasswordForm({ ...passwordForm, confirmPassword: e.target.value });
-                        setPassError("");
-                      }}
-                      className="w-full rounded-xl border-2 border-transparent bg-surface-container-low px-4 py-3 text-sm text-on-surface outline-none transition-all duration-150 focus:border-primary/40"
-                      placeholder="••••••••"
-                    />
-                  </div>
+            <div
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
+                isChangingPassword ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="overflow-hidden">
+                <div className="border-t border-outline-variant/10 bg-surface-container-lowest p-5">
+                  <div className="space-y-4">
+                    <div className="relative">
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                        New Password
+                      </label>
+                      <input
+                        type="password"
+                        value={passwordForm.newPassword}
+                        onChange={(e) => {
+                          setPasswordForm({ ...passwordForm, newPassword: e.target.value });
+                          setPassError("");
+                        }}
+                        className="w-full rounded-xl border-2 border-transparent bg-surface-container-low px-4 py-3 text-sm text-on-surface outline-none transition-all duration-150 focus:border-primary/40"
+                        placeholder="••••••••"
+                      />
+                    </div>
+                    
+                    <div className="relative">
+                      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                        Confirm New Password
+                      </label>
+                      <input
+                        type="password"
+                        value={passwordForm.confirmPassword}
+                        onChange={(e) => {
+                          setPasswordForm({ ...passwordForm, confirmPassword: e.target.value });
+                          setPassError("");
+                        }}
+                        className="w-full rounded-xl border-2 border-transparent bg-surface-container-low px-4 py-3 text-sm text-on-surface outline-none transition-all duration-150 focus:border-primary/40"
+                        placeholder="••••••••"
+                      />
+                    </div>
 
-                  {passError && (
-                    <p className="text-xs font-medium text-red-500">{passError}</p>
-                  )}
+                    {passError && (
+                      <p className="text-xs font-medium text-red-500">{passError}</p>
+                    )}
 
-                  <div className="flex items-center justify-end gap-3 pt-2">
-                    <button 
-                      onClick={() => {
-                        setIsChangingPassword(false);
-                        setPasswordForm({ newPassword: "", confirmPassword: "" });
-                        setPassError("");
-                      }}
-                      className="rounded-xl px-4 py-2 text-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-high"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handlePasswordSave}
-                      disabled={passSaveStatus === "saving" || passSaveStatus === "saved"}
-                      className="flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold text-white transition-all disabled:opacity-70"
-                      style={{
-                        background: passSaveStatus === "saved" ? "#22c55e" : "linear-gradient(135deg,#0058be,#4080f0)"
-                      }}
-                    >
-                      {passSaveStatus === "saving" ? "Saving..." : passSaveStatus === "saved" ? <><IcoCheck /> Saved!</> : "Save Password"}
-                    </button>
+                    <div className="flex items-center justify-end gap-3 pt-2">
+                      <button 
+                        onClick={() => {
+                          setIsChangingPassword(false);
+                          setPasswordForm({ newPassword: "", confirmPassword: "" });
+                          setPassError("");
+                        }}
+                        className="rounded-xl px-4 py-2 text-sm font-medium text-on-surface-variant transition-colors hover:bg-surface-container-high"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={handlePasswordSave}
+                        disabled={passSaveStatus === "saving" || passSaveStatus === "saved"}
+                        className="flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold text-white transition-all disabled:opacity-70"
+                        style={{
+                          background: passSaveStatus === "saved" ? "#22c55e" : "linear-gradient(135deg,#0058be,#4080f0)"
+                        }}
+                      >
+                        {passSaveStatus === "saving" ? "Saving..." : passSaveStatus === "saved" ? <><IcoCheck /> Saved!</> : "Save Password"}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            )}
+            </div>
           </div>
 
           <div className="flex items-center justify-between rounded-xl border border-red-500/10 bg-red-500/5 p-4 transition-colors hover:bg-red-500/10">

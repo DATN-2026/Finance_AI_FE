@@ -16,7 +16,7 @@ import aiService from "../../services/aiService";
 import authService from "../../services/authService";
 import ChatChart from "./ChatChart";
 import { formatCurrency } from "../../lib/currency";
-import { CheckCircle2, Calendar, Tag, CreditCard, Bell } from "lucide-react";
+import { CheckCircle2, Calendar, Tag } from "lucide-react";
 import { toast } from "react-toastify";
 import { parseError } from "../../utils/error";
 
@@ -137,6 +137,7 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
 
   useEffect(() => {
     loadHistory(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
   const handleScroll = (e) => {
@@ -251,7 +252,7 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
 
   const formatText = (text) => {
     if (!text || typeof text !== "string") return <span></span>;
-    const boldParts = text.split(/(\*\*[^\*]+\*\*)/g);
+    const boldParts = text.split(/(\*\*[^*]+\*\*)/g);
     return boldParts.map((part, index) => {
       if (part.startsWith("**") && part.endsWith("**")) {
         return (
@@ -266,10 +267,11 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
 
   const formatMessage = (text) => {
     if (!text || typeof text !== "string") return <span>Loading...</span>;
-    const cleanedText = text.replace(/\\([_*`~#\[\]()>+\-.!|])/g, "$1");
+    const cleanedText = text.replace(/\\([_*`~#[\]()>+\-.!|])/g, "$1");
     const lines = cleanedText.split("\n");
 
     return lines.map((line, i) => {
+      // eslint-disable-next-line no-useless-escape, no-misleading-character-class
       if (line.trim().match(/^[\*\-\uD800-\uDBFF\uDC00-\uDFFF]/)) {
         return (
           <div key={i} className="flex items-start gap-2 mb-1 ml-1">

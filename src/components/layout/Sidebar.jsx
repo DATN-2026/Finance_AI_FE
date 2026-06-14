@@ -9,7 +9,7 @@ const navItems = [
   { label: "Budgets", icon: "account_balance_wallet", to: "/budget" },
   { label: "Categories", icon: "category", to: "/categories" },
   // { label: "Analytics", icon: "insights", to: "/reports" },
-  { label: "Goals", icon: "ads_click", to: "/goals" },
+  // { label: "Goals", icon: "ads_click", to: "/goals" },
 ];
 
 const Sidebar = ({ isOpen, onClose }) => {

@@ -7,7 +7,7 @@ const aiService = {
    * @param {string} message - User message
    * @param {Array} history - Optional conversation history
    */
-  chat: async (message, history = []) => {
+  chat: async (message, _history = []) => {
     try {
       const response = await api.post("/chats/parse/commit/", {
         message,
