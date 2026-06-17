@@ -304,8 +304,8 @@ const CreateCategory = () => {
 
               <div className="space-y-3 rounded-xl border border-white/60 bg-white/40 p-4">
                 <p className="text-xs leading-relaxed text-on-surface-variant">
-                  This {categoryType.toLowerCase()} category helps you track repeated merchant
-                  patterns and can be auto-suggested by Vault AI.
+                  This {categoryType.toLowerCase()} category keeps related transactions organized
+                  and easier to review.
                 </p>
               </div>
 

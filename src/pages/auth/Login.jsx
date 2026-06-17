@@ -1,27 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import AuthShell from "../../components/auth/AuthShell";
 import authService from "../../services/authService";
 import { parseError } from "../../utils/error";
 import { showToast } from "../../utils/toast";
-import { useTheme } from "../../context/ThemeContext";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { setForcedTheme } = useTheme();
 
-  useEffect(() => {
-    // Force light mode on this page, ignoring global user settings
-    setForcedTheme("light");
-    return () => setForcedTheme(null);
-  }, [setForcedTheme]);
+  const handleLogin = async (event) => {
+    event.preventDefault();
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-
-    // Basic Validation
     if (!email || !password) {
       showToast.error("Please fill in all fields.");
       return;
@@ -31,7 +23,7 @@ const Login = () => {
     try {
       const result = await authService.login(email, password);
       showToast.success("Login successfully!");
-      
+
       const isAdmin = result.user?.role === "admin";
       navigate(isAdmin ? "/admin/dashboard" : "/dashboard");
     } catch (error) {
@@ -42,103 +34,83 @@ const Login = () => {
   };
 
   return (
-    <div className="route-soft-enter route-soft-enter-slow relative flex h-dvh items-center justify-center overflow-x-hidden overflow-y-hidden bg-surface p-6 font-body text-on-background">
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <div className="absolute left-[-10%] top-[-10%] h-[40%] w-[40%] rounded-full bg-primary/5 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] h-[40%] w-[40%] rounded-full bg-tertiary/5 blur-[120px]" />
-      </div>
+    <AuthShell
+      description="Track transactions, manage monthly budgets, and ask questions about your financial data in one focused workspace."
+      eyebrow="Welcome back"
+      title="Return to a clearer view of your money."
+    >
+      <div>
+        <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#0b5cff]">Sign in</p>
+        <h2 className="mt-3 font-headline text-3xl font-extrabold tracking-[-0.04em] text-slate-950 sm:text-4xl">
+          Welcome back
+        </h2>
+        <p className="mt-3 text-sm leading-6 text-slate-500">
+          Enter your account details to continue to VaultAI.
+        </p>
 
-      <main className="relative z-10 grid w-full max-w-6xl grid-cols-1 items-center gap-12 md:grid-cols-2">
-        <div className="hidden flex-col gap-8 pr-12 md:flex">
-          <div className="space-y-4">
-            <div className="font-headline text-2xl font-black tracking-tighter text-primary">
-              The Atelier
-            </div>
-            <h1 className="font-headline text-5xl font-extrabold leading-tight tracking-tight text-on-surface">
-              Refined finance for the <span className="text-primary">modern curator.</span>
-            </h1>
-            <p className="max-w-md text-lg leading-relaxed text-on-secondary-container">
-              Experience a digital concierge for your capital. Elegant, intuitive, and designed to
-              breathe.
-            </p>
+        <form className="mt-8 space-y-5" onSubmit={handleLogin}>
+          <div className="space-y-2">
+            <label className="block text-sm font-bold text-slate-700" htmlFor="login-email">
+              Email address
+            </label>
+            <input
+              autoComplete="username"
+              className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-[#0b5cff] focus:bg-white focus:ring-4 focus:ring-blue-100"
+              id="login-email"
+              name="email"
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="name@example.com"
+              type="email"
+              value={email}
+            />
           </div>
-        </div>
 
-        <div className="flex flex-col gap-8">
-          <div className="rounded-xl border border-outline-variant/15 bg-surface-container-lowest p-8 shadow-[0_8px_32px_rgba(25,27,35,0.04)] md:p-12">
-            <div className="mb-10 text-center md:text-left">
-              <h2 className="mb-2 font-headline text-3xl font-bold text-on-surface">
-                Welcome Back
-              </h2>
-              <p className="text-on-secondary-container">
-                Please enter your details to access your studio.
-              </p>
-            </div>
-
-            <form className="space-y-6" onSubmit={handleLogin}>
-              <div className="space-y-2">
-                <label className="block px-1 font-label text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                  Email Address
-                </label>
-                <input
-                  className="w-full rounded-xl bg-surface-container-low px-5 py-4 outline-none ring-1 ring-outline-variant/20 transition-all placeholder:text-outline-variant focus:bg-white focus:ring-2 focus:ring-primary/40"
-                  placeholder="curator@theatelier.com"
-                  type="email"
-                  name="email"
-                  autoComplete="username"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between px-1">
-                  <label className="font-label text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                    Password
-                  </label>
-                  <Link
-                    className="text-[10px] font-bold uppercase tracking-wider text-primary transition-colors hover:text-primary-container"
-                    to="/forgot-password"
-                  >
-                    Forgot Password?
-                  </Link>
-                </div>
-
-                <input
-                  className="w-full rounded-xl bg-surface-container-low px-5 py-4 outline-none ring-1 ring-outline-variant/20 transition-all placeholder:text-outline-variant focus:bg-white focus:ring-2 focus:ring-primary/40"
-                  placeholder="••••••••"
-                  type="password"
-                  name="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-
-              <button
-                className="w-full rounded-xl bg-gradient-to-br from-primary to-primary-container py-4 font-headline text-lg font-bold text-white shadow-lg shadow-primary/20 transition-all active:scale-[0.98] disabled:opacity-50"
-                type="submit"
-                disabled={loading}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-4">
+              <label className="text-sm font-bold text-slate-700" htmlFor="login-password">
+                Password
+              </label>
+              <Link
+                className="text-xs font-bold text-[#0b5cff] transition-colors hover:text-[#0049c7] hover:underline"
+                to="/forgot-password"
               >
-                {loading ? "Logging in..." : "Login"}
-              </button>
-            </form>
-
-            <div className="mt-10 text-center">
-              <p className="text-sm text-on-secondary-container">
-                Don&apos;t have an account?{" "}
-                <Link
-                  className="font-bold text-primary decoration-2 underline-offset-4 hover:underline"
-                  to="/register"
-                >
-                  Sign up
-                </Link>
-              </p>
+                Forgot password?
+              </Link>
             </div>
+            <input
+              autoComplete="current-password"
+              className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-[#0b5cff] focus:bg-white focus:ring-4 focus:ring-blue-100"
+              id="login-password"
+              name="password"
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Enter your password"
+              type="password"
+              value={password}
+            />
           </div>
+
+          <button
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0b5cff] px-5 text-sm font-extrabold text-white shadow-[0_12px_28px_rgba(11,92,255,0.22)] transition-all hover:-translate-y-0.5 hover:bg-[#004de0] disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={loading}
+            type="submit"
+          >
+            {loading ? "Signing in..." : "Sign in"}
+            {!loading ? (
+              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+            ) : null}
+          </button>
+        </form>
+
+        <div className="mt-7 border-t border-slate-200 pt-6 text-center">
+          <p className="text-sm text-slate-500">
+            New to VaultAI?{" "}
+            <Link className="font-extrabold text-[#0b5cff] hover:underline" to="/register">
+              Create an account
+            </Link>
+          </p>
         </div>
-      </main>
-    </div>
+      </div>
+    </AuthShell>
   );
 };
 

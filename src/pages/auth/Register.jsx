@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import AuthShell from "../../components/auth/AuthShell";
 import authService from "../../services/authService";
 import { parseError } from "../../utils/error";
 import { showToast } from "../../utils/toast";
@@ -14,14 +15,13 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleChange = (event) => {
+    setFormData({ ...formData, [event.target.name]: event.target.value });
   };
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
+  const handleRegister = async (event) => {
+    event.preventDefault();
 
-    // Basic Validation
     if (!formData.name || !formData.email || !formData.password) {
       showToast.error("Please fill in all required fields.");
       return;
@@ -45,112 +45,113 @@ const Register = () => {
   };
 
   return (
-    <div className="route-soft-enter route-soft-enter-slow relative flex h-dvh items-center justify-center overflow-x-hidden overflow-y-hidden bg-surface p-6 font-body text-on-background">
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <div className="absolute left-[-10%] top-[-10%] h-[40%] w-[40%] rounded-full bg-primary/5 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] h-[40%] w-[40%] rounded-full bg-tertiary/5 blur-[120px]" />
-      </div>
+    <AuthShell
+      description="Start with the essentials: transactions, categories, budgets, and a dashboard that keeps the month understandable."
+      eyebrow="Create your workspace"
+      title="Build a financial routine you can actually maintain."
+    >
+      <div>
+        <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#0b5cff]">
+          Get started
+        </p>
+        <h2 className="mt-2 font-headline text-3xl font-extrabold tracking-[-0.04em] text-slate-950 sm:text-[2.15rem]">
+          Create your account
+        </h2>
+        <p className="mt-2 text-sm leading-5 text-slate-500">
+          Set up your VaultAI workspace with a few details.
+        </p>
 
-      <main className="relative z-10 grid w-full max-w-6xl grid-cols-1 items-center gap-12 md:grid-cols-2">
-        <div className="hidden flex-col gap-8 pr-12 md:flex">
-          <div className="space-y-4">
-            <div className="font-headline text-2xl font-black tracking-tighter text-primary">
-              The Atelier
-            </div>
-            <h1 className="font-headline text-5xl font-extrabold leading-tight tracking-tight text-on-surface">
-              Join <span className="text-primary">The Atelier.</span>
-            </h1>
-            <p className="max-w-md text-lg leading-relaxed text-on-secondary-container">
-              Curating your financial future with precision. Experience the premier circle for
-              mindful wealth management.
-            </p>
+        <form className="mt-5 space-y-3" onSubmit={handleRegister}>
+          <div className="space-y-1.5">
+            <label className="block text-sm font-bold text-slate-700" htmlFor="register-name">
+              Full name
+            </label>
+            <input
+              autoComplete="name"
+              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-[#0b5cff] focus:bg-white focus:ring-4 focus:ring-blue-100"
+              id="register-name"
+              name="name"
+              onChange={handleChange}
+              placeholder="Your full name"
+              type="text"
+              value={formData.name}
+            />
           </div>
-        </div>
 
-        <div className="flex flex-col gap-8">
-          <div className="rounded-xl border border-outline-variant/15 bg-surface-container-lowest p-8 shadow-[0_8px_32px_rgba(25,27,35,0.04)] md:p-12">
-            <div className="mb-10 text-center md:text-left">
-              <h2 className="mb-2 font-headline text-3xl font-bold text-on-surface">
-                Create Account
-              </h2>
-              <p className="text-on-secondary-container">Enter your details to join the studio.</p>
+          <div className="space-y-1.5">
+            <label className="block text-sm font-bold text-slate-700" htmlFor="register-email">
+              Email address
+            </label>
+            <input
+              autoComplete="email"
+              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-[#0b5cff] focus:bg-white focus:ring-4 focus:ring-blue-100"
+              id="register-email"
+              name="email"
+              onChange={handleChange}
+              placeholder="name@example.com"
+              type="email"
+              value={formData.email}
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="block text-sm font-bold text-slate-700" htmlFor="register-password">
+                Password
+              </label>
+              <input
+                autoComplete="new-password"
+                className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-[#0b5cff] focus:bg-white focus:ring-4 focus:ring-blue-100"
+                id="register-password"
+                name="password"
+                onChange={handleChange}
+                placeholder="Create password"
+                type="password"
+                value={formData.password}
+              />
             </div>
-
-            <form className="space-y-5" onSubmit={handleRegister}>
-              <div className="space-y-2">
-                <label className="block px-1 font-label text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                  Full Name
-                </label>
-                <input
-                  name="name"
-                  className="w-full rounded-xl bg-surface-container-low px-5 py-4 outline-none ring-1 ring-outline-variant/20 transition-all placeholder:text-outline-variant focus:bg-white focus:ring-2 focus:ring-primary/40"
-                  placeholder="Julian Vane"
-                  type="text"
-                  value={formData.name}
-                  onChange={handleChange}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="block px-1 font-label text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-                  Email Address
-                </label>
-                <input
-                  name="email"
-                  className="w-full rounded-xl bg-surface-container-low px-5 py-4 outline-none ring-1 ring-outline-variant/20 transition-all placeholder:text-outline-variant focus:bg-white focus:ring-2 focus:ring-primary/40"
-                  placeholder="curator@theatelier.com"
-                  type="email"
-                  autoComplete="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <input
-                  name="password"
-                  className="w-full rounded-xl bg-surface-container-low px-5 py-4 outline-none ring-1 ring-outline-variant/20 transition-all placeholder:text-outline-variant focus:bg-white focus:ring-2 focus:ring-primary/40"
-                  placeholder="Password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={formData.password}
-                  onChange={handleChange}
-                />
-                <input
-                  name="confirmPassword"
-                  className="w-full rounded-xl bg-surface-container-low px-5 py-4 outline-none ring-1 ring-outline-variant/20 transition-all placeholder:text-outline-variant focus:bg-white focus:ring-2 focus:ring-primary/40"
-                  placeholder="Confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                />
-              </div>
-
-              <button
-                className="w-full rounded-xl bg-gradient-to-br from-primary to-primary-container py-4 font-headline text-lg font-bold text-white shadow-lg shadow-primary/20 transition-all active:scale-[0.98] disabled:opacity-50"
-                type="submit"
-                disabled={loading}
+            <div className="space-y-1.5">
+              <label
+                className="block text-sm font-bold text-slate-700"
+                htmlFor="register-confirm-password"
               >
-                {loading ? "Creating..." : "Create Account"}
-              </button>
-            </form>
-
-            <div className="mt-10 text-center">
-              <p className="text-sm text-on-secondary-container">
-                Already have an account?{" "}
-                <Link
-                  className="font-bold text-primary decoration-2 underline-offset-4 hover:underline"
-                  to="/login"
-                >
-                  Login here
-                </Link>
-              </p>
+                Confirm password
+              </label>
+              <input
+                autoComplete="new-password"
+                className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-[#0b5cff] focus:bg-white focus:ring-4 focus:ring-blue-100"
+                id="register-confirm-password"
+                name="confirmPassword"
+                onChange={handleChange}
+                placeholder="Repeat password"
+                type="password"
+                value={formData.confirmPassword}
+              />
             </div>
           </div>
+
+          <button
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0b5cff] px-5 text-sm font-extrabold text-white shadow-[0_12px_28px_rgba(11,92,255,0.22)] transition-all hover:-translate-y-0.5 hover:bg-[#004de0] disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={loading}
+            type="submit"
+          >
+            {loading ? "Creating account..." : "Create account"}
+            {!loading ? (
+              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+            ) : null}
+          </button>
+        </form>
+
+        <div className="mt-4 border-t border-slate-200 pt-4 text-center">
+          <p className="text-sm text-slate-500">
+            Already have an account?{" "}
+            <Link className="font-extrabold text-[#0b5cff] hover:underline" to="/login">
+              Sign in
+            </Link>
+          </p>
         </div>
-      </main>
-    </div>
+      </div>
+    </AuthShell>
   );
 };
 

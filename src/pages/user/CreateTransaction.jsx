@@ -169,7 +169,7 @@ const CreateTransaction = () => {
           <span className="material-symbols-outlined text-5xl text-primary animate-spin mb-4">
             sync
           </span>
-          <p className="text-on-surface-variant font-medium">Fetching secure transaction data...</p>
+          <p className="text-on-surface-variant font-medium">Loading transaction data...</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 items-start gap-8 2xl:grid-cols-12">
@@ -311,11 +311,11 @@ const CreateTransaction = () => {
                   <span className="material-symbols-outlined text-xl">lightbulb</span>
                 </div>
                 <div>
-                  <h4 className="mb-1 font-bold text-on-surface text-sm">AI Insight</h4>
+                  <h4 className="mb-1 font-bold text-on-surface text-sm">Description Tip</h4>
                   <p className="text-xs leading-relaxed text-on-surface-variant">
-                    We use your <strong>Description</strong> and <strong>Category</strong> to
-                    accurately match recurring patterns in your ledger. Providing clear descriptions
-                    will significantly enhance AI-driven predictions.
+                    Add a clear <strong>Description</strong> and choose the correct{" "}
+                    <strong>Category</strong> so this transaction is easier to find and review
+                    later.
                   </p>
                 </div>
               </div>

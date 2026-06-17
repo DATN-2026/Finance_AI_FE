@@ -169,7 +169,6 @@ const Categories = () => {
     }
   };
 
-
   const filteredIcons = useMemo(() => {
     const normalized = iconSearch.trim().toLowerCase();
     if (!normalized) return iconPool;
@@ -341,7 +340,7 @@ const Categories = () => {
             Categories
           </h1>
           <p className="mt-1 text-[clamp(0.8rem,1.1vw,0.92rem)] text-on-surface-variant">
-            Organize your income and expenses your way with bespoke classification.
+            Organize income and expense transactions with categories that fit your needs.
           </p>
         </div>
         <div className="glass-panel ambient-shadow rounded-lg border border-outline-variant/10 px-6 py-4">
@@ -570,7 +569,7 @@ const Categories = () => {
                           onChange={(value) => handleInputChange("type", value)}
                           options={[
                             { label: "Expense", value: "expense" },
-                            { label: "Income", value: "income" }
+                            { label: "Income", value: "income" },
                           ]}
                           className="rounded-xl border border-transparent bg-surface-container-low px-6 py-4 font-medium text-on-surface transition-all focus:border-primary focus:ring-4 focus:ring-primary/10 dark:bg-white/5 dark:focus:bg-white/10"
                           useDefaultButtonStyles={false}
@@ -804,8 +803,8 @@ const Categories = () => {
                     </Card>
                     <div className="space-y-3 rounded-xl border border-outline-variant/20 bg-surface-container-low/50 p-4">
                       <p className="text-xs leading-relaxed text-on-surface-variant">
-                        This {formState.type} category helps you track repeated merchant patterns
-                        and can be auto-suggested by Vault AI.
+                        This {formState.type} category keeps related transactions organized and
+                        easier to review.
                       </p>
                     </div>
                   </div>

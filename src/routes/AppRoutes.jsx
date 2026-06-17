@@ -14,13 +14,11 @@ import AdminUsers from "../pages/admin/AdminUsers";
 import Budget from "../pages/user/Budget";
 import Categories from "../pages/user/Categories";
 import CreateBudget from "../pages/user/CreateBudget";
-import CreateCategory from "../pages/user/CreateCategory";
 import CreateTransaction from "../pages/user/CreateTransaction";
 import Dashboard from "../pages/user/Dashboard";
-import Goals from "../pages/user/Goals";
-import Reports from "../pages/user/Reports";
 import Settings from "../pages/user/Settings";
 import Transactions from "../pages/user/Transactions";
+import LandingPage from "../pages/LandingPage";
 
 const AUTH_PATHS = ["/login", "/register", "/forgot-password"];
 
@@ -59,13 +57,13 @@ const AppRoutes = () => {
 
   return (
     <Routes>
+      <Route element={<LandingPage />} path="/" />
       <Route element={<Login />} path="/login" />
       <Route element={<Register />} path="/register" />
       <Route element={<ForgotPassword />} path="/forgot-password" />
 
       <Route element={<ProtectedRoute />}>
-        <Route element={<MainLayout />} path="/">
-          <Route element={<Navigate replace to="/dashboard" />} index />
+        <Route element={<MainLayout />}>
           <Route element={<Dashboard />} path="dashboard" />
           <Route element={<Transactions />} path="transactions" />
           <Route element={<CreateTransaction />} path="transactions/create" />
@@ -74,9 +72,9 @@ const AppRoutes = () => {
           <Route element={<CreateBudget />} path="budget/create" />
           <Route element={<CreateBudget />} path="budget/update/:id" />
           <Route element={<Categories />} path="categories" />
-          <Route element={<CreateCategory />} path="categories/create" />
-          <Route element={<Reports />} path="reports" />
-          <Route element={<Goals />} path="goals" />
+          <Route element={<Navigate replace to="/categories" />} path="categories/create" />
+          <Route element={<Navigate replace to="/dashboard" />} path="reports" />
+          <Route element={<Navigate replace to="/dashboard" />} path="goals" />
           <Route element={<Settings />} path="settings" />
         </Route>
       </Route>
