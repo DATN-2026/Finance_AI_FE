@@ -49,9 +49,9 @@ const Sidebar = ({ isOpen, onClose }) => {
         ].join(" ")}
       >
         <div className="mb-10 px-4">
-          <span className="text-xl font-bold tracking-tight text-primary">The Private Vault</span>
+          <span className="text-xl font-bold tracking-tight text-primary">VaultAI</span>
           <p className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-on-surface-variant/60">
-            Elite Asset Management
+            Personal Finance Workspace
           </p>
         </div>
 

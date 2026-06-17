@@ -1,5 +1,5 @@
 import { useLayoutEffect, useEffect } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import authService from "../../../services/authService";
 import { showConfirm } from "../../../utils/confirm";
 import { useTheme } from "../../../context/ThemeContext";
@@ -13,7 +13,6 @@ const adminNavItems = [
 
 const AdminLayout = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const { setForcedTheme } = useTheme();
 
   useEffect(() => {
@@ -30,7 +29,6 @@ const AdminLayout = () => {
       confirmButtonColor: "#dc2626",
       onConfirm: async () => {
         await authService.logout();
-        navigate("/login");
       },
     });
   };
@@ -59,7 +57,7 @@ const AdminLayout = () => {
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-blue-900/40 to-emerald-900/20 p-6 shadow-xl">
           <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-blue-500/20 blur-2xl" />
           <div className="absolute -bottom-6 -left-6 h-24 w-24 rounded-full bg-emerald-500/20 blur-2xl" />
-          
+
           <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-[0_0_20px_rgba(59,130,246,0.4)] ring-1 ring-white/20">
             <span className="material-symbols-outlined text-[28px]">admin_panel_settings</span>
           </div>
@@ -67,7 +65,7 @@ const AdminLayout = () => {
             System Admin
           </p>
           <h1 className="relative mt-1 text-2xl font-black tracking-tight text-white drop-shadow-md">
-            Finance<span className="text-blue-400">AI</span>
+            Vault<span className="text-blue-400">AI</span>
           </h1>
         </div>
 
@@ -93,10 +91,14 @@ const AdminLayout = () => {
                   {isActive && (
                     <div className="absolute left-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-r-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.8)]" />
                   )}
-                  <div className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-300 ${isActive ? 'bg-blue-500/20 text-blue-400' : 'bg-slate-800/50 text-slate-400 group-hover:bg-slate-700/50 group-hover:text-slate-300 group-hover:scale-110'}`}>
+                  <div
+                    className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-300 ${isActive ? "bg-blue-500/20 text-blue-400" : "bg-slate-800/50 text-slate-400 group-hover:bg-slate-700/50 group-hover:text-slate-300 group-hover:scale-110"}`}
+                  >
                     <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
                   </div>
-                  <span className={`tracking-wide ${isActive ? 'font-bold' : ''}`}>{item.label}</span>
+                  <span className={`tracking-wide ${isActive ? "font-bold" : ""}`}>
+                    {item.label}
+                  </span>
                 </>
               )}
             </NavLink>
@@ -109,10 +111,12 @@ const AdminLayout = () => {
               <span className="material-symbols-outlined text-[18px]">person</span>
             </div>
             <div className="flex-1 overflow-hidden">
-              <p className="truncate text-sm font-bold text-white group-hover:text-blue-400 transition-colors">Admin</p>
+              <p className="truncate text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
+                Admin
+              </p>
               <p className="truncate text-xs text-slate-400">admin@gmail.com</p>
             </div>
-            <button 
+            <button
               onClick={handleLogout}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-500/10 text-rose-400 transition-all hover:bg-rose-500 hover:text-white hover:shadow-[0_0_15px_rgba(244,63,94,0.5)]"
             >
@@ -126,15 +130,15 @@ const AdminLayout = () => {
         <header className="sticky top-0 z-30 border-b border-white/5 bg-[#0a0f1d]/80 px-4 py-4 backdrop-blur-3xl lg:hidden shadow-md">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/30">
-                 <span className="material-symbols-outlined text-[20px]">admin_panel_settings</span>
-               </div>
-               <div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/30">
+                <span className="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+              </div>
+              <div>
                 <p className="text-[9px] font-black uppercase tracking-[0.3em] text-blue-400">
                   System Admin
                 </p>
-                <h1 className="text-base font-black text-white">FinanceAI</h1>
-               </div>
+                <h1 className="text-base font-black text-white">VaultAI</h1>
+              </div>
             </div>
           </div>
           <nav className="mt-5 flex gap-3 overflow-x-auto pb-2 scrollbar-hide">

@@ -172,10 +172,10 @@ const Transactions = () => {
       <section className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-[clamp(1.8rem,2.8vw,2.35rem)] font-extrabold tracking-tight text-on-surface">
-            Ledger <span className="text-primary">&amp;</span> Flows
+            Transactions
           </h1>
           <p className="mt-1 text-[clamp(0.8rem,1.1vw,0.92rem)] text-on-surface-variant">
-            A curated view of your financial movements, analyzed by AI for precision and patterns.
+            View, filter, add, edit, and manage your income and expenses in one place.
           </p>
         </div>
         <Button

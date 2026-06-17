@@ -376,7 +376,7 @@ const Dashboard = () => {
             Dashboard
           </h1>
           <p className="mt-1 text-[clamp(0.8rem,1.1vw,0.92rem)] text-on-surface-variant">
-            Managing your assets with precision
+            A monthly overview of your income, expenses, budgets, and balance.
           </p>
         </div>
 

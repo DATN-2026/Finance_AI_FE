@@ -71,9 +71,7 @@ const MainLayout = () => {
           >
             <span className="material-symbols-outlined">menu</span>
           </button>
-          <span className="ml-3 text-sm font-bold tracking-tight text-primary">
-            The Private Vault
-          </span>
+          <span className="ml-3 text-sm font-bold tracking-tight text-primary">VaultAI</span>
         </header>
 
         <main className="app-scrollbar min-h-screen overflow-x-hidden px-4 py-6 sm:px-8 relative">

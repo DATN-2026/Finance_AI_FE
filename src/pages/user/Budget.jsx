@@ -154,7 +154,7 @@ const Budget = () => {
             Budgets
           </h1>
           <p className="mt-1 text-[clamp(0.8rem,1.1vw,0.92rem)] text-on-surface-variant">
-            Financial structure for the month of {MONTHS[selectedMonth - 1]} {selectedYear}.
+            Track planned and actual spending for {MONTHS[selectedMonth - 1]} {selectedYear}.
           </p>
         </div>
 

@@ -18,7 +18,7 @@ const authService = {
 
       // Update cache on login
       userCache = user;
-      
+
       // Notify app of auth state change
       window.dispatchEvent(new Event("auth-change"));
 
@@ -37,6 +37,14 @@ const authService = {
     }
   },
 
+  forgotPassword: async (email) => {
+    const response = await api.post("/auth/forgot-password/", { email });
+    if (response.data.code === 1000) {
+      return response.data.result;
+    }
+    throw response.data;
+  },
+
   logout: async () => {
     try {
       await api.post("/auth/logout/", {});
@@ -47,7 +55,8 @@ const authService = {
       localStorage.removeItem("accessToken");
       localStorage.removeItem("refreshToken");
       localStorage.removeItem("user");
-      window.location.href = "/login";
+      window.dispatchEvent(new Event("auth-change"));
+      window.location.replace("/");
     }
   },
 

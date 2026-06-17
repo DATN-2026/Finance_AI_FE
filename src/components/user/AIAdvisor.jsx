@@ -103,7 +103,7 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
           setMessages([
             {
               id: "1",
-              text: `Hello ${getUserName()}! 👋 I'm your AI financial assistant.\n\n**Here's what I can help you with:**\n\n💰 **Spending Analysis** - View your spending patterns and trends\n📊 **Budget Tracking** - Check your budget status and get alerts\n📝 **Expense Management** - Add expenses\n💳 **Recent Transactions** - See your latest expenses`,
+              text: `Hello ${getUserName()}! 👋 I'm your AI financial assistant.\n\n**Here's what I can help you with:**\n\n💰 **Spending Analysis** - View your spending patterns and trends\n📊 **Budget Tracking** - Review your current budget status\n📝 **Expense Management** - Add expenses\n💳 **Recent Transactions** - See your latest expenses`,
               sender: "ai",
               timestamp: new Date(),
             },
@@ -173,7 +173,7 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
       setMessages([
         {
           id: Date.now().toString(),
-          text: `Hello ${getUserName()}! 👋 I'm your AI financial assistant.\n\n**Here's what I can help you with:**\n\n💰 **Spending Analysis** - View your spending patterns and trends\n📊 **Budget Tracking** - Check your budget status and get alerts\n📝 **Expense Management** - Add expenses\n💳 **Recent Transactions** - See your latest expenses`,
+          text: `Hello ${getUserName()}! 👋 I'm your AI financial assistant.\n\n**Here's what I can help you with:**\n\n💰 **Spending Analysis** - View your spending patterns and trends\n📊 **Budget Tracking** - Review your current budget status\n📝 **Expense Management** - Add expenses\n💳 **Recent Transactions** - See your latest expenses`,
           sender: "ai",
           timestamp: new Date(),
         },
@@ -432,7 +432,7 @@ export default function AIAdvisor({ onClose, onExpand, isExpanded = false }) {
                 VaultAI Assistant
               </h2>
               <p className="text-[10px] text-on-surface-variant dark:text-slate-400 font-medium">
-                Always available
+                Ask about your financial data
               </p>
             </div>
           </div>

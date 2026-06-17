@@ -68,19 +68,23 @@ const CreateBudget = () => {
 
   const { initialCategories, extraCategories } = useMemo(() => {
     if (!categories.length) return { initialCategories: [], extraCategories: [] };
-    
+
     let sorted = categories;
     // If updating and selected category isn't in first 6, ensure it's visible
-    if (isUpdate && selectedCategoryId && !categories.slice(0, 6).find(c => c.id === selectedCategoryId)) {
-      const selected = categories.find(c => c.id === selectedCategoryId);
+    if (
+      isUpdate &&
+      selectedCategoryId &&
+      !categories.slice(0, 6).find((c) => c.id === selectedCategoryId)
+    ) {
+      const selected = categories.find((c) => c.id === selectedCategoryId);
       if (selected) {
-        sorted = [selected, ...categories.filter(c => c.id !== selectedCategoryId)];
+        sorted = [selected, ...categories.filter((c) => c.id !== selectedCategoryId)];
       }
     }
-    
+
     return {
       initialCategories: sorted.slice(0, 6),
-      extraCategories: sorted.slice(6)
+      extraCategories: sorted.slice(6),
     };
   }, [categories, isUpdate, selectedCategoryId]);
 
@@ -101,7 +105,7 @@ const CreateBudget = () => {
     setLoading(true);
     try {
       const monthIndex = months.indexOf(month) + 1;
-      
+
       if (isUpdate) {
         // Only amount, month, and year for updates
         await budgetService.updateBudget(id, {
@@ -155,16 +159,12 @@ const CreateBudget = () => {
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110"
           style={{ backgroundColor: `${cat.color}15`, color: cat.color }}
         >
-          <span
-            className={`material-symbols-outlined text-2xl ${isSelected ? "font-fill" : ""}`}
-          >
+          <span className={`material-symbols-outlined text-2xl ${isSelected ? "font-fill" : ""}`}>
             {cat.icon}
           </span>
         </div>
         <div className="text-left">
-          <p
-            className={`text-sm font-bold ${isSelected ? "text-primary" : "text-on-surface"}`}
-          >
+          <p className={`text-sm font-bold ${isSelected ? "text-primary" : "text-on-surface"}`}>
             {cat.name}
           </p>
           <p
@@ -232,9 +232,7 @@ const CreateBudget = () => {
 
               <div className="flex w-full shrink-0 items-center gap-3 sm:w-auto">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase text-on-surface">
-                    Month
-                  </label>
+                  <label className="text-[10px] font-bold uppercase text-on-surface">Month</label>
                   <select
                     value={month}
                     onChange={(e) => setMonth(e.target.value)}
@@ -248,9 +246,7 @@ const CreateBudget = () => {
                   </select>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-bold uppercase text-on-surface">
-                    Year
-                  </label>
+                  <label className="text-[10px] font-bold uppercase text-on-surface">Year</label>
                   <select
                     value={year}
                     onChange={(e) => setYear(Number(e.target.value))}
@@ -274,11 +270,11 @@ const CreateBudget = () => {
             <div className="flex items-center justify-between">
               <div className="space-y-1">
                 <h3 className="text-lg font-bold text-on-surface">
-                  {isUpdate ? "Assigned Category" : "Curated Categories"}
+                  {isUpdate ? "Assigned Category" : "Available Categories"}
                 </h3>
                 <p className="text-xs font-medium text-on-surface-variant opacity-60">
-                  {isUpdate 
-                    ? "Category cannot be changed after creation." 
+                  {isUpdate
+                    ? "Category cannot be changed after creation."
                     : "Select the area of finance this budget controls."}
                 </p>
               </div>
@@ -314,7 +310,7 @@ const CreateBudget = () => {
             </div>
 
             {/* Animated Extra Categories */}
-            <div 
+            <div
               className="grid transition-[grid-template-rows] duration-500 ease-in-out"
               style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
             >
@@ -347,7 +343,13 @@ const CreateBudget = () => {
                 disabled={loading}
                 className="w-full sm:w-auto px-12 py-4 shadow-xl text-base"
               >
-                {loading ? (isUpdate ? "Updating..." : "Creating...") : (isUpdate ? "Save Changes" : "Initialize Budget")}
+                {loading
+                  ? isUpdate
+                    ? "Updating..."
+                    : "Creating..."
+                  : isUpdate
+                    ? "Save Changes"
+                    : "Initialize Budget"}
               </Button>
             </div>
           </div>
